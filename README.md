@@ -21,10 +21,10 @@ Screenshots are in [`screenshots/`](screenshots/), and asset licensing is in
 
 ## Running
 
-- **Windows:** download `EmberAsh3D_ArtOfAsh_windows.zip` from the GitHub release
-  (or `build/` if committed), unzip it and run `EmberAsh3D_ArtOfAsh.exe`. It
-  needs a Vulkan-capable GPU (Forward+ renderer).
-- **Editor:** open the folder in Godot **4.7.x** and press F5.
+- **Windows:** unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip)
+  (38 MB, a single self-contained exe) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a
+  Vulkan-capable GPU (Forward+ renderer).
+- **Editor (any OS):** open the folder in Godot **4.7.x** and press F5.
 - Command-line options (after `--`): `--style=vox`, `--night`, `--no-ui`, `--no-tilt`.
 
 Direction A appears after about 1–2 s of building. Direction B builds
@@ -71,7 +71,7 @@ src/core/
   lighting.gd            shared day/night rig, fire flicker, strike flash, tilt-shift
   camera_rig.gd          elevated orbit camera
 src/recipes/
-  props.gd               ~35 furniture / architecture recipes (seeded variation)
+  props.gd               34 furniture / architecture recipes (seeded variation)
   body.gd                parametric bodies: 6 builds x sex, hair, beards, faces
   equipment.gd           weapons, shields, helmets, armour, cloaks, packs
 src/style3d/             Direction A: Mesh3DBuilder (bevelled meshes) + materials
