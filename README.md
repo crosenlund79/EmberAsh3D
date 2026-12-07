@@ -1,0 +1,130 @@
+# Ember & Ash — The Art of Ash · Visual Exploration Pilot 001
+
+A standalone Godot 4.7 project that renders **one blacksmith's workshop in two
+visual directions** inside a single executable:
+
+- **Direction A — Stylized 3D.** Smooth bevelled geometry with procedural surface shading.
+- **Direction B — Detailed Voxel.** The same objects voxelised at 1/48–1/24 m, with baked occlusion and bevelled voxels.
+
+Both directions are built at start-up from the same data: the same
+furniture recipes, the same eight characters with the same equipment, the same
+animation, lights, effects and camera. Switching direction keeps the camera,
+the time of day and every character's pose. Only the geometry changes.
+
+> This is an exploratory visual pilot. It does not authorise converting Ember & Ash,
+> and no production gameplay system is migrated or duplicated here. The
+> simulation is a small, presentation-only "life" loop: walk, work, browse and try on.
+
+The comparative assessment is in [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md).
+Screenshots are in [`screenshots/`](screenshots/), and asset licensing is in
+[`docs/ASSET_LICENSING.md`](docs/ASSET_LICENSING.md).
+
+## Running
+
+- **Windows:** download `EmberAsh3D_ArtOfAsh_windows.zip` from the GitHub release
+  (or `build/` if committed), unzip it and run `EmberAsh3D_ArtOfAsh.exe`. It
+  needs a Vulkan-capable GPU (Forward+ renderer).
+- **Editor:** open the folder in Godot **4.7.x** and press F5.
+- Command-line options (after `--`): `--style=vox`, `--night`, `--no-ui`, `--no-tilt`.
+
+Direction A appears after about 1–2 s of building. Direction B builds
+in the background, with progress shown at the bottom of the screen. Both then stay in memory,
+so switching is instant.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| **Tab** / **1** / **2** | switch direction (same view, same moment) |
+| **N** | day ↔ night (animated blend) |
+| **T** | tilt-shift depth of field on or off |
+| Mouse wheel / **Z** **X** | zoom |
+| Right-drag / **Q** **E** | rotate and tilt |
+| Middle-drag / **W** **A** **S** **D** | pan |
+| **R** | reset the view |
+| Click a character / **C** | select a character |
+| ‹ › on the character card | change the selected character's weapon, off-hand, helmet, armour, cloak or back item |
+| **K** | random kit for the selected character |
+| **F** | camera follows the selected character |
+| **Space** | pause or resume the simulation |
+| **H** | hide the interface |
+| **F12** | screenshot (saved to `user://`) |
+
+## Project structure
+
+```
+project.godot            Forward+, shadow atlases, shader globals (forge_heat, lamp_glow)
+export_presets.cfg       Windows Desktop (x86_64, embedded pck)
+src/main/                main.tscn + main.gd: wires everything, input, style switching
+src/core/
+  demo_data.gd           THE shared data: room, lights, FX points, furniture layout,
+                         cast (looks copied from Ember & Ash characters.json), items
+  parts.gd               shape-part vocabulary (box, cyl, ellipsoid, lathe, limb, torus,
+                         extrusion, blade) - the "recipe" language both builders read
+  palette.gd             Ink & Parchment / Gothic Noir UI tokens + material table
+  sim.gd, anim.gd        shared life: A* navigation, points of interest, activities,
+                         procedural animation poses for the shared rig
+  rig.gd                 bone hierarchy from body dimensions; meshes attached per bone,
+                         in layers (body + one layer per equipment slot)
+  style.gd               a visual direction: turns parts into meshes, FX into particles
+  diorama.gd             builds the workshop for one style; cut-away walls; sparks
+  lighting.gd            shared day/night rig, fire flicker, strike flash, tilt-shift
+  camera_rig.gd          elevated orbit camera
+src/recipes/
+  props.gd               ~35 furniture / architecture recipes (seeded variation)
+  body.gd                parametric bodies: 6 builds x sex, hair, beards, faces
+  equipment.gd           weapons, shields, helmets, armour, cloaks, packs
+src/style3d/             Direction A: Mesh3DBuilder (bevelled meshes) + materials
+src/voxel/               Direction B: Voxelizer (parts -> voxels), VoxelMesher (hidden-face
+                         culling, baked AO; adapted from VoxelRacing)
+src/ui/hud.gd            Ink & Parchment interface (fonts from Ember & Ash, OFL)
+shaders/                 stylized_surface (A), voxel_surface (B), particle shaders
+tools/                   development-only scripts, excluded from the export
+  xrun.sh                headless Vulkan (Xvfb + lavapipe) runner
+  capture.gd             renders the comparison screenshots
+  profile_build.gd       times recipe -> mesh for both directions
+  primitive_test.gd      renders every part type in both builders
+```
+
+## How the assets are generated
+
+No meshes, textures or models are imported. Every visible object is a **recipe**:
+a GDScript function that returns a list of shape parts (`P.box`, `P.lathe`,
+`P.limb`, ...), each with a material name and a colour. For example,
+`Props.barrel()` returns the staves, hoops and lid. A seed varies size, wear and
+colour, so one recipe gives many distinct barrels.
+
+The same parts list then goes to one of two builders:
+
+- **A — `Mesh3DBuilder`** writes bevelled triangle meshes, one surface per
+  material. A part-local "grain" coordinate is written to `CUSTOM0`. The single
+  `stylized_surface` shader uses it to paint wood grain, stone, cloth weave,
+  hammered metal, leather and so on procedurally, with bump and rim light.
+- **B — `Voxelizer`** samples the same parts into a voxel grid (1/48 m for
+  characters and equipment, 1/40 m for props, 1/32–1/12 m for architecture). It
+  applies material-aware colour noise, and `VoxelMesher` emits culled faces
+  with baked corner occlusion and a per-voxel bevel.
+
+Characters use one **shared rig** generated from body dimensions. Equipment
+recipes are written against that rig (`Equipment.wear_parts(item, dims, look)`),
+so any item fits any of the 12 body variants without per-combination modelling.
+Changing an item rebuilds only that slot's layer. Animation is procedural and
+shared by every body and both directions.
+
+Making screenshots (Linux, headless):
+
+```
+cd tools && ./xrun.sh 1600x900 -s tools/capture.gd -- --out=../screenshots
+```
+
+Exporting the Windows build:
+
+```
+godot --headless --export-release "Windows Desktop" build/windows/EmberAsh3D_ArtOfAsh.exe
+```
+
+## Reference repositories
+
+DNDBlacksmith (Ember & Ash), VoxelRacing, SirensWentQuiet, SirenVoxelLibrary and
+HorrorHospital were consulted **read-only** as technical references. What was
+reused, and from where, is listed in `docs/ASSESSMENT.md` §9.

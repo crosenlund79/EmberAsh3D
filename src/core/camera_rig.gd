@@ -1,0 +1,123 @@
+class_name CameraRig
+extends Node3D
+## Elevated gameplay camera: orbit (yaw), tilt (pitch), zoom and pan with
+## smoothing. State is independent of the visual direction, so switching style
+## keeps the exact view.
+##   Mouse: wheel zoom, right-drag rotate/tilt, middle-drag pan.
+##   Keys:  Q/E rotate, W/A/S/D pan, Z/X zoom, R reset.
+
+var cam: Camera3D
+var focus := Vector3(0.0, 0.6, 0.0)
+var yaw := deg_to_rad(32.0)
+var pitch := deg_to_rad(48.0)
+var dist := 13.5
+var _f := Vector3.ZERO
+var _y := 0.0
+var _p := 0.0
+var _d := 0.0
+var _drag_rot := false
+var _drag_pan := false
+var follow: Node3D = null
+
+const DEFAULT := {"focus": Vector3(0.0, 0.6, 0.0), "yaw": 32.0, "pitch": 48.0, "dist": 13.5}
+
+
+func _ready() -> void:
+	cam = Camera3D.new()
+	cam.fov = 38.0
+	cam.near = 0.05
+	cam.far = 120.0
+	add_child(cam)
+	snap()
+
+
+func set_view(f: Vector3, yaw_deg: float, pitch_deg: float, d: float, instant := true) -> void:
+	focus = f
+	yaw = deg_to_rad(yaw_deg)
+	pitch = deg_to_rad(pitch_deg)
+	dist = d
+	if instant:
+		snap()
+
+
+func reset() -> void:
+	follow = null
+	set_view(DEFAULT["focus"], DEFAULT["yaw"], DEFAULT["pitch"], DEFAULT["dist"], false)
+
+
+func snap() -> void:
+	_f = focus
+	_y = yaw
+	_p = pitch
+	_d = dist
+	_update_cam()
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			dist = clampf(dist * 0.9, 2.2, 26.0)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			dist = clampf(dist * 1.1, 2.2, 26.0)
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			_drag_rot = mb.pressed
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_drag_pan = mb.pressed
+	elif ev is InputEventMouseMotion:
+		var mm := ev as InputEventMouseMotion
+		if _drag_rot:
+			yaw -= mm.relative.x * 0.006
+			pitch = clampf(pitch + mm.relative.y * 0.004, deg_to_rad(18), deg_to_rad(80))
+		elif _drag_pan:
+			_pan(Vector2(-mm.relative.x, -mm.relative.y) * dist * 0.0012)
+
+
+func _pan(v: Vector2) -> void:
+	follow = null
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	focus += right * v.x - fwd * v.y
+	focus.x = clampf(focus.x, -7.0, 7.0)
+	focus.z = clampf(focus.z, -6.0, 7.0)
+
+
+func _process(delta: float) -> void:
+	var k := 3.0 * delta
+	if Input.is_key_pressed(KEY_Q):
+		yaw += 1.4 * delta
+	if Input.is_key_pressed(KEY_E):
+		yaw -= 1.4 * delta
+	var pv := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A):
+		pv.x -= 1
+	if Input.is_key_pressed(KEY_D):
+		pv.x += 1
+	if Input.is_key_pressed(KEY_W):
+		pv.y -= 1
+	if Input.is_key_pressed(KEY_S):
+		pv.y += 1
+	if pv != Vector2.ZERO:
+		_pan(pv * dist * 0.5 * delta)
+	if Input.is_key_pressed(KEY_Z):
+		dist = clampf(dist * (1.0 - delta), 2.2, 26.0)
+	if Input.is_key_pressed(KEY_X):
+		dist = clampf(dist * (1.0 + delta), 2.2, 26.0)
+	if follow != null and is_instance_valid(follow):
+		focus = follow.global_position + Vector3(0, 1.0, 0)
+	var s := 1.0 - exp(-delta * 7.0)
+	_f = _f.lerp(focus, s)
+	_y = lerp_angle(_y, yaw, s)
+	_p = lerpf(_p, pitch, s)
+	_d = lerpf(_d, dist, s)
+	_update_cam()
+
+
+func _update_cam() -> void:
+	var off := Vector3(sin(_y) * cos(_p), sin(_p), cos(_y) * cos(_p)) * _d
+	cam.global_position = _f + off
+	cam.look_at(_f, Vector3.UP)
+
+
+func get_state() -> Dictionary:
+	return {"focus": focus, "yaw": rad_to_deg(yaw), "pitch": rad_to_deg(pitch), "dist": dist}
