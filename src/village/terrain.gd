@@ -80,9 +80,16 @@ static func gen(block: Rect2, lane_list: Array, plaza_c: Vector2, plaza_r: Vecto
 			var pq := (p - plaza_c) / plaza_r
 			var in_plaza := pq.length() < 1.0
 			var under := false
+			var inside := false
 			for f in foot:
 				if (f as Rect2).grow(0.1).has_point(p):
 					under = true
+				# Operation 003: no ground surface inside a building. Its floor
+				# (planks or flags, top at y = 0) used to lie in the same plane
+				# as this top layer, and the two Z-fought. The walls cover the
+				# cut edge (the footprint includes their thickness).
+				if (f as Rect2).grow(-0.18).has_point(p):
+					inside = true
 			var top: Color
 			if in_plaza or under:
 				# cobbles: stones of 2x2 cells with mortar lines
@@ -110,6 +117,8 @@ static func gen(block: Rect2, lane_list: Array, plaza_c: Vector2, plaza_r: Vecto
 					top = top.lightened(0.12)
 			for y in ny:
 				if y >= ny - drop:
+					continue
+				if inside and y == ny - 1:
 					continue
 				var depth := ny - 1 - y           # 0 = surface layer
 				var c: Color

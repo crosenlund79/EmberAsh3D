@@ -127,6 +127,24 @@ static func moved(parts: Array, offset: Vector3, rot_y_deg := 0.0, scale := 1.0)
 	return out
 
 
+## Transform a list of parts by a full rigid transform (no scale): used to
+## bake a posed character (bone transforms) into one mesh.
+static func xformed(parts: Array, T: Transform3D) -> Array:
+	var out := []
+	for src in parts:
+		var q: Dictionary = src.duplicate(true)
+		q["p"] = T * (src["p"] as Vector3)
+		if q["t"] == "limb":
+			q["a"] = T * (src["a"] as Vector3)
+			q["b"] = T * (src["b"] as Vector3)
+		else:
+			var r: Vector3 = src["r"]
+			var pb := T.basis * Basis.from_euler(r * (PI / 180.0), EULER_ORDER_YXZ)
+			q["r"] = pb.get_euler(EULER_ORDER_YXZ) * (180.0 / PI)
+		out.append(q)
+	return out
+
+
 static func _scale_part(q: Dictionary, k: float) -> void:
 	for key in ["size", "rad", "rad2", "h", "R", "rr", "d", "len", "w", "th", "tip", "bev"]:
 		if q.has(key):

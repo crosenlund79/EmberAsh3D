@@ -10,8 +10,10 @@ extends Node3D
 ##   LOD0 (camera < char_lod m): the full Pilot 001 rig at 1/48 m voxels, 16
 ##        bones, animated every frame, held-item aura with particles. Created on
 ##        demand from cached meshes and freed again when the camera leaves.
-##   LOD1 (farther): one merged static mesh at 1/16 m in the rest pose, moved
-##        and turned by the simulation, with a small walking bob. One draw call.
+##   LOD1 (farther): a flipbook of merged meshes at 1/16 m (CharFrames): the
+##        idle pose and 8 frames of the walk cycle, picked from the walk phase,
+##        moved and turned by the simulation. One draw call. (Pilot 002 used a
+##        single rest-pose mesh here: the cause of the "gliding" playtest note.)
 
 static var char_lod := 24.0
 const LOD1_VS := 1.0 / 16.0
@@ -21,7 +23,7 @@ var wsim: Sim
 var wdio: Diorama
 var village: Village
 var views := {}               # villager id -> {root, lod1, rig, aura, lantern}
-var lod1_mesh := {}           # look key -> Mesh
+var lod1_mesh := {}           # look key -> [Mesh] (CharFrames order)
 var body_meshes := {}         # look key -> {"body": {bone: Mesh}, slot: {bone: Mesh}}
 var w_auras := {}             # smithy actor id -> Aura
 var stats := {"lod0": 0, "lod1": 0, "hidden": 0, "build_ms": 0}
@@ -45,8 +47,7 @@ func build(tree: SceneTree, progress: Callable = Callable()) -> void:
 	for k in reps:
 		var v = reps[k]
 		var body := Body.parts(v.data["look"], v.dims)
-		var rest := Body.rest_bones(v.dims)
-		var merged := []
+		var layers := [body]
 		var per := {"body": {}}
 		for bone in body:
 			if (body[bone] as Array).is_empty():
@@ -54,7 +55,6 @@ func build(tree: SceneTree, progress: Callable = Callable()) -> void:
 			var j := VoxBake.job(body[bone], Style.CHAR_VOX, "body")
 			j["k"] = k; j["layer"] = "body"; j["bone"] = bone
 			jobs.append(j)
-			merged.append_array(P.moved(body[bone], rest[bone]))
 		for slot in DemoData.SLOTS:
 			var item: String = v.loadout.get(slot, "")
 			if item == "":
@@ -64,18 +64,23 @@ func build(tree: SceneTree, progress: Callable = Callable()) -> void:
 				var j := VoxBake.job(wp[bone], Style.CHAR_VOX, "eq")
 				j["k"] = k; j["layer"] = slot; j["bone"] = bone
 				jobs.append(j)
-				merged.append_array(P.moved(wp[bone], rest[bone]))
+			layers.append(wp)
 		if v.lantern:
-			merged.append_array(Props.lantern(rest["hand_l"] + Vector3(0, -0.42, 0.06)))
-		var jm := VoxBake.job(merged, LOD1_VS, "lod1")
-		jm["k"] = k; jm["layer"] = "_lod1"
-		jobs.append(jm)
+			layers.append({"hand_l": Props.lantern(Vector3(0, -0.42, 0.06))})
+		var poses := CharFrames.poses(v.dims, v.holds_main, v.upright_left)
+		for fi in poses.size():
+			var jm := VoxBake.job(CharFrames.posed(layers, v.dims, poses[fi]), LOD1_VS, "lod1")
+			jm["k"] = k; jm["layer"] = "_lod1"; jm["frame"] = fi
+			jobs.append(jm)
 		body_meshes[k] = per
 	await VoxBake.build(jobs, tree, progress)
 	for j in jobs:
 		var k: String = j["k"]
 		if j["layer"] == "_lod1":
-			lod1_mesh[k] = j["mesh"]
+			if not lod1_mesh.has(k):
+				lod1_mesh[k] = []
+				(lod1_mesh[k] as Array).resize(1 + CharFrames.WALK_FRAMES)
+			lod1_mesh[k][j["frame"]] = j["mesh"]
 			continue
 		var per: Dictionary = body_meshes[k]
 		if not per.has(j["layer"]):
@@ -86,7 +91,7 @@ func build(tree: SceneTree, progress: Callable = Callable()) -> void:
 		root.name = v.id
 		add_child(root)
 		var mi := MeshInstance3D.new()
-		mi.mesh = lod1_mesh[_look_key(v)]
+		mi.mesh = lod1_mesh[_look_key(v)][0]
 		root.add_child(mi)
 		var view := {"root": root, "lod1": mi, "rig": null, "aura": null, "lantern": null}
 		if v.lantern:
@@ -199,7 +204,7 @@ func update(delta: float, cam_pos: Vector3, selected_id: String) -> void:
 				_drop_rig(view)
 			var lod1: MeshInstance3D = view["lod1"]
 			lod1.visible = true
-			lod1.position.y = absf(sin(v.walk_phase * 0.5)) * 0.05 if v.state == "walk" else 0.0
+			lod1.mesh = lod1_mesh[_look_key(v)][CharFrames.frame_of(v.state, v.walk_phase)]
 			l1 += 1
 	stats["lod0"] = l0
 	stats["lod1"] = l1

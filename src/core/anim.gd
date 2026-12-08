@@ -75,11 +75,32 @@ static func _idle(p: Dictionary, t: float, ph: float) -> void:
 	p["_bob"] = -0.004 * (1.0 + sin(t * 1.7 + ph))
 
 
+## Forward swing of a thigh over the walk cycle (radians, + = forward), for
+## the left leg; the right leg is half a cycle later. Same extremes and timing
+## as Pilot 001's 0.5 * sin(f), but the stance half moves the planted foot
+## back at a CONSTANT rate relative to the hips (the body moves at constant
+## speed, so the foot stays put), and the swing half eases forward. With the
+## sine, the planted foot moved back slowly at heel strike and toe-off and
+## about 1.6x the average speed mid-stance: it slid whatever the stride
+## (Operation 003, the "gliding" playtest note).
+const SWING := 0.5
+
+static func leg_angle(f: float) -> float:
+	var x := fposmod(f, TAU)
+	var k := sin(SWING)
+	if x >= PI * 0.5 and x < PI * 1.5:
+		# stance: ankle position (about leg * sin(angle)) linear in phase
+		var t := (x - PI * 0.5) / PI
+		return asin(k * (1.0 - 2.0 * t))
+	var t := fposmod(x + PI * 0.5, TAU) / PI
+	return lerpf(-SWING, SWING, smoothstep(0.0, 1.0, t))
+
+
 static func _walk(p: Dictionary, f: float) -> void:
 	var s := sin(f)
 	var c := cos(f)
-	p["th_l"] = Vector3(-0.5 * s, 0, 0.02)
-	p["th_r"] = Vector3(0.5 * s, 0, -0.02)
+	p["th_l"] = Vector3(-leg_angle(f), 0, 0.02)
+	p["th_r"] = Vector3(-leg_angle(f + PI), 0, -0.02)
 	p["sh_l"] = Vector3(0.08 + 0.75 * maxf(0.0, c), 0, 0)
 	p["sh_r"] = Vector3(0.08 + 0.75 * maxf(0.0, -c), 0, 0)
 	p["ft_l"] = Vector3(-0.2 * s + 0.1, 0, 0)

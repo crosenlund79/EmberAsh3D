@@ -2,7 +2,7 @@ extends SceneTree
 ## Development aid: compiles every script under src/ and reports errors fast.
 func _init() -> void:
 	var bad := 0
-	for dir in ["res://src/core", "res://src/recipes", "res://src/voxel", "res://src/style3d", "res://src/ui", "res://src/main", "res://src/village"]:
+	for dir in ["res://src/core", "res://src/recipes", "res://src/voxel", "res://src/style3d", "res://src/ui", "res://src/main", "res://src/village", "res://src/town", "res://src/town/demo"]:
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue

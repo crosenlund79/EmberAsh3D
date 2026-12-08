@@ -23,6 +23,8 @@ var min_d := 2.2
 var max_d := 26.0
 var bounds := Rect2(-7.0, -6.0, 14.0, 13.0)
 var far_clip := 120.0
+## Operation 003: follow rate (per second); lowered for long travels.
+var smooth := 7.0
 
 const DEFAULT := {"focus": Vector3(0.0, 0.6, 0.0), "yaw": 32.0, "pitch": 48.0, "dist": 13.5}
 
@@ -110,7 +112,7 @@ func _process(delta: float) -> void:
 		dist = clampf(dist * (1.0 + delta), min_d, max_d)
 	if follow != null and is_instance_valid(follow):
 		focus = follow.global_position + Vector3(0, 1.0, 0)
-	var s := 1.0 - exp(-delta * 7.0)
+	var s := 1.0 - exp(-delta * smooth)
 	_f = _f.lerp(focus, s)
 	_y = lerp_angle(_y, yaw, s)
 	_p = lerpf(_p, pitch, s)

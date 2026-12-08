@@ -11,6 +11,28 @@ signal loadout_changed(actor_id: String)
 signal strike(pos: Vector3, power: float)
 
 const CELL := 0.2
+## Distance covered per walk cycle (metres) for a body: twice the distance a
+## planted ankle travels back relative to the hips during one stance (Anim
+## walk cycle), measured on the body's own skeleton. Walk phase advances by
+## distance walked / stride_len * TAU, so the feet keep pace with the ground.
+## Pilot 001/002 used a fixed 1.45 hip heights for every build, about 16%
+## short for an average human and different again for halflings and dwarves:
+## the legs cycled faster than the body moved (Operation 003 gliding fix).
+static var _stride_cache := {}
+
+static func stride_len(dims: Dictionary) -> float:
+	var key := str([dims["hip_h"], dims["th"], dims["shin"]])
+	if _stride_cache.has(key):
+		return _stride_cache[key]
+	var a := Actor.new()
+	a.dims = dims
+	a.walk_phase = PI * 0.5
+	var front: Vector3 = (CharFrames.bone_xforms(dims, Anim.target("walk", a, 0.0))["ft_l"] as Transform3D).origin
+	a.walk_phase = PI * 1.5
+	var back: Vector3 = (CharFrames.bone_xforms(dims, Anim.target("walk", a, 0.0))["ft_l"] as Transform3D).origin
+	var L := 2.0 * (front.z - back.z)
+	_stride_cache[key] = L
+	return L
 const GRID_ORG := Vector2(-6.6, -4.2)
 const GRID_SIZE := Vector2i(66, 54)
 const BROWSE := ["rack", "plate", "mail", "table_n", "table_s", "barrel", "shields", "counter_a", "counter_b", "watch", "watch2", "bench", "centre"]
@@ -312,7 +334,7 @@ func _update(a: Actor, dt: float) -> void:
 			else:
 				a.pos += d.normalized() * step
 				target_yaw = atan2(d.x, d.z)
-			a.walk_phase += step / (a.dims["hip_h"] * 1.45) * TAU
+			a.walk_phase += step / stride_len(a.dims) * TAU
 	else:
 		target_yaw = _yaw_to(a.pos, a.face)
 		a.timer -= dt
@@ -332,7 +354,7 @@ func _update(a: Actor, dt: float) -> void:
 		var rel := wrapf(_yaw_to(a.pos, a.face) - a.yaw, -PI, PI)
 		var h: Vector3 = tp["head"]
 		tp["head"] = Vector3(h.x, clampf(h.y * 0.4 + rel, -0.8, 0.8), h.z)
-	var rate := 22.0 if a.state in ["hammer", "try"] else 9.0
+	var rate := 22.0 if a.state in ["hammer", "try"] else (30.0 if a.state == "walk" else 9.0)
 	var k := 1.0 - exp(-dt * rate)
 	for b in tp:
 		if b == "_bob":

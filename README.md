@@ -17,9 +17,17 @@ This repository is the game's **active development repository**. It is a Godot 4
 | [`docs/DESIGN_RECONCILIATION.md`](docs/DESIGN_RECONCILIATION.md) | How the existing pilots and the legacy game (DNDBlacksmith) compare with the constitution |
 | [`docs/README.md`](docs/README.md) | Index of all documents, with their authority and status |
 
-**What is here today:** two visual and technical pilots. **No gameplay system is implemented yet.** The legacy 2D Ember & Ash, with its gameplay systems, is `crosenlund79/DNDBlacksmith`, which is read-only. Its heroic premise is superseded by the constitution wherever the two conflict.
+**What is here today:** two visual and technical pilots and one presentation demo, Operation 003. **No gameplay system is implemented yet.** The legacy 2D Ember & Ash, with its gameplay systems, is `crosenlund79/DNDBlacksmith`, which is read-only. Its heroic premise is superseded by the constitution wherever the two conflict.
 
-- **Pilot 002: voxel village (the default scene).** A voxel diorama village that demonstrates:
+- **Operation 003: Beneath the Surface (the default scene).** The autumn market town as four adjacent square district dioramas, with:
+  - 19 functional establishments with furnished interiors (no gameplay), multi-storey floor selection, private houses closed;
+  - Brannoc's modest smithy with its permanently sealed door;
+  - the hidden pond entrance and the Underforge as a separate diorama (purple furnace beneath the forge, four cells);
+  - both protagonist forms with a rule-free demo toggle and text inner voices;
+  - dark nights, ambient spatial audio, and the gliding and Z-fighting fixes.
+
+  Write-up: [`docs/OPERATION_003.md`](docs/OPERATION_003.md). Inventory: [`docs/TOWN_INVENTORY.md`](docs/TOWN_INVENTORY.md). Stills: [`screenshots/op003/`](screenshots/op003/).
+- **Pilot 002: voxel village** (`-- --pilot002`). A voxel diorama village that demonstrates:
   - zoom-dependent rendering;
   - one opened building at a time, with a roof and wall cutaway;
   - a much darker night;
@@ -30,11 +38,44 @@ This repository is the game's **active development repository**. It is a Godot 4
   Write-up: [`docs/PILOT_002.md`](docs/PILOT_002.md). Stills: [`screenshots/pilot002/`](screenshots/pilot002/). Its village, names and cast are placeholders, not canon.
 - **Pilot 001: The Art of Ash.** One workshop in two directions, stylized 3D and detailed voxel. Assessment: [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md). Voxel was then selected; the stylized direction is historical.
 
-> The villagers' "life" in the pilots is a small loop that exists only for presentation. It is not the game's simulation.
+> The people's "life" in the pilots and in Operation 003 exists only for presentation. It is not the game's simulation.
 
-## Pilot 002 — voxel village ("Ashford", placeholder)
+## Operation 003 — Beneath the Surface
 
-**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+).
+**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+). The first start voxelises the town on all CPU cores (minutes) and caches the meshes; later starts load the cache.
+
+Options (after `--`): `--district=market|lantern|ironhand|harbour`, `--select=<building id>`, `--floor=<k>`, `--under`, `--form=necro`, `--night`, `--no-ui`, `--no-tilt`, `--cold`, `--pilot001`, `--pilot002`.
+
+| Input | Action |
+|---|---|
+| Click a building | open it, if it is an establishment or an open residence (private houses stay closed) |
+| **Page Up / Page Down**, floor buttons | change floor in a multi-storey building |
+| **Esc** | step back: floor → building → district overview; from the Underforge, back to the surface |
+| **1**–**4**, the map | travel to a district; panning past an edge also travels |
+| Click the thicket by the pond, **G** | go below to the Underforge, or back up |
+| **F** | change Brannoc's form (demo control, no rules) |
+| Wheel / **Z** **X** | zoom (zooming in on a building opens it; zooming out closes it) |
+| Right-drag / **Q** **E** | turn and tilt |
+| Middle-drag / **W** **A** **S** **D** | pan |
+| Click a person | who they are and what they are doing |
+| **N** | day ↔ night |
+| **T** | tilt-shift |
+| **H** | hide the interface |
+| **Space** | pause life |
+| **F12** | screenshot |
+
+**Tools** (development only, not exported):
+
+```
+tools/xrun.sh 1600x900 -s tools/capture_town.gd -- --out=screenshots/op003 --set=all
+tools/xrun.sh 1280x720 -s tools/bench_town.gd -- --out=docs/bench/op003_software.md
+godot --headless --path . -s tools/inventory_town.gd
+godot --headless --path . -s tools/test_gait.gd
+```
+
+## Pilot 002 — voxel village ("Ashford", placeholder, historical)
+
+**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe -- --pilot002`. It needs a Vulkan-capable GPU (Forward+).
 
 The first start voxelises the village on all CPU cores and caches the meshes in the user folder, so later starts load them instead. Options (after `--`):
 
@@ -110,7 +151,7 @@ Screenshots are in [`screenshots/`](screenshots/), and asset licensing is in
 
 ### Running
 
-- **Windows:** run `EmberAsh3D_ArtOfAsh.exe -- --pilot001` from the Pilot 002 build below. It needs a
+- **Windows:** run `EmberAsh3D_ArtOfAsh.exe -- --pilot001` from the build above. It needs a
   Vulkan-capable GPU (Forward+ renderer).
 - **Editor (any OS):** open the folder in Godot **4.7.x** and press F5.
 - Command-line options (after `--`): `--style=vox`, `--night`, `--no-ui`, `--no-tilt`.

@@ -1,7 +1,7 @@
 # Ember & Ash (EmberAsh3D): roadmap and backlog
 
 **As of:** 8 December 2026
-**Design baseline:** [`GAME_DESIGN.md`](GAME_DESIGN.md) v0.1
+**Design baseline:** [`GAME_DESIGN.md`](GAME_DESIGN.md) v0.2
 
 > **Nothing in this file is authorized.** It sets out a proposed order of work so that the owner can choose milestones. Each milestone starts only when the owner explicitly commissions it. Before it starts, re-read the constitution and classify the milestone as `CLAUDE.md` §2 requires.
 >
@@ -24,8 +24,10 @@ The constitution (§12) says to resolve these, **in this order**, before large-s
 
 Also open, outside the §12 agenda:
 
-- Underforge layout, capacity and unlock progression (§4).
-- The town's building inventory and district map, including the docks (§10).
+- Underforge layout, ritual stations, use of the undead accommodation and unlock progression (§4). Capacity is decided (four cells, v0.2). Operation 003 built a placeholder layout.
+- The town's final district map and building inventory (§10). Operation 003 built a working model of four districts and 19 establishments (`TOWN_INVENTORY.md`); the town's true size is deliberately unspecified.
+- The narrative relationship between Brannoc and the necromancer, their backstories, and the inner-voice lines (§3, v0.2).
+- Port strategy for selected legacy systems (§11 v0.2 lists what to retain, what is obsolete, and that the Reliquary and romance systems are unresolved).
 - The exact form of personal mythical-creature encounters (§8).
 
 ## Track V: visual and technical (needs no unresolved design decisions)
@@ -35,12 +37,15 @@ These continue the pilots. They add no gameplay mechanics, but each still needs 
 | # | Item | Why | Notes |
 |---|---|---|---|
 | V1 | **Profile on real GPUs** (mid-range and integrated, Windows) | Every frame time so far is from a software renderer. | Pilot 002 recommendation 1 |
-| V2 | **Fix the playtest observations**: character gliding, Z-fighting on interior floors | Recorded in constitution §10 | Reproduce first; candidate causes are in `IMPLEMENTATION_STATUS.md` §3 |
+| V2 | ~~Fix the playtest observations: character gliding, Z-fighting on interior floors~~ | **Done in Operation 003** | Causes and measurements in `OPERATION_003.md` §4 |
 | V3 | Greedy meshing with shader-side colour noise | Largest remaining triangle saving (likely 3–6× on walls, floors and roofs) | Pilot 002 recommendation 2 |
 | V4 | Ship a pre-baked mesh cache | The first start takes about 63 s | Pilot 002 recommendation 3 |
-| V5 | Square, adjacent diorama tiles with a third, whole-tile LOD tier | §10 "composed, potentially adjacent square dioramas"; a 3 × 3 overview measured 22 M triangles | Layout of the district map remains open |
-| V6 | **Underforge visual study**: enclosed purple furnace under the forge, stone dungeon, the sealed door with its seal visible from below, a pond-side tunnel concealed by shrubs | §4 and §10 visual contrast. Agreed direction, but the layout is open. | Presentation only, with a placeholder layout. It must not commit the floor plan, capacity or ritual stations. |
-| V7 | Dual-form visual study (human smith / undead necromancer) | §3 | Appearance only. Transformation controls are an open decision. |
+| V5 | Square, adjacent diorama tiles with a third, whole-tile LOD tier | §10 | **Done in Operation 003** (four 48 m districts, 1/5 m tier for neighbours). Open: more districts, and a cheaper tier still if many are seen at once. |
+| V6 | Underforge visual study | §4, §10 | **Done in Operation 003** as a placeholder layout (separate diorama, purple furnace under the forge, four cells, sealed door, pond passage). |
+| V7 | Dual-form visual study | §3 | **Done in Operation 003** (appearance and a rule-free demo toggle only). |
+| V9 | Sitting, kneeling-at-work and lying poses; card players seated | Operation 003 limitation: people at tables stand | Presentation only |
+| V10 | Seamless loop points for the converted ambience loops | Some Ogg loops may click at the seam | Audio presentation |
+| V11 | Time-of-day cycle in place of the day ↔ night toggle | §10 dark nights | Needs a decision on the clock (simulation time) |
 | V8 | Art-direction decisions on hardware: voxel sizes per tier, night brightness, aura strength | Pilot 002 recommendation 4 | Needs V1 |
 
 ## Track M: migration foundations (needs an explicit scope decision)
@@ -68,9 +73,7 @@ It depends on D2, D3, D4 and parts of D1 and D6, on Track M steps 1–3, and on 
 
 ## Backlog (unscheduled, recorded so it is not lost)
 
-- Functional town buildings from the legacy prototype: shops, the inn with accommodation, a card-playing establishment, a separate brothel, the docks and animal handlers (including exotic animals). The list must be reconciled against the legacy project first (§10).
-- Multi-storey buildings and the cutaway for upper floors. The legacy smithy has a Loft.
-- A time-of-day cycle in place of the day ↔ night toggle.
+- ~~Functional town buildings, multi-storey buildings and floor cutaway~~: presentation done in Operation 003 (no services or mechanics).
 - Lightning aura arcs are thin line segments; they need a better effect.
 - Villager crowd avoidance and sitting or lying poses.
 - Re-examine the Ink & Parchment / Gothic Noir UI rule "never horror-dark" against the darkness-mode identity (see `DESIGN_RECONCILIATION.md` §2).
@@ -80,3 +83,4 @@ It depends on D2, D3, D4 and parts of D1 and D6, on Track M steps 1–3, and on 
 | Date | Change |
 |---|---|
 | 2026-12-08 | First version, written when the Game Design Constitution v0.1 was adopted. |
+| 2026-12-08 | Operation 003: baseline v0.2; V2, V5, V6, V7 done (presentation); V9–V11 added; open design items updated. The next operation is not authorized. |

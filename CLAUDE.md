@@ -1,6 +1,6 @@
 # Ember & Ash (EmberAsh3D): instructions for Claude Code
 
-This repository, `crosenlund79/EmberAsh3D`, is the **active development repository** of Ember & Ash. It is a Godot 4.7 (Forward+) project at the repository root (`project.godot`). It currently contains voxel visual and technical pilots, not the game.
+This repository, `crosenlund79/EmberAsh3D`, is the **active development repository** of Ember & Ash. It is a Godot 4.7 (Forward+) project at the repository root (`project.godot`). It currently contains voxel visual and technical pilots and the Operation 003 presentation demo, not the game.
 
 ## 1. Verify the repository first
 
@@ -70,7 +70,7 @@ Before you change any file, and again after a context compaction or a new sessio
 
 ## 5. Practical notes
 
-- **Engine:** Godot 4.7.2, Forward+. The main scene is `src/village/village_main.tscn` (Pilot 002). Pilot 001 starts with `-- --pilot001`.
+- **Engine:** Godot 4.7.2, Forward+. The main scene is `src/town/town_main.tscn` (Operation 003). Pilot 002 starts with `-- --pilot002`, Pilot 001 with `-- --pilot001`.
 - **Compile check:**
 
   ```
@@ -88,7 +88,7 @@ Before you change any file, and again after a context compaction or a new sessio
   tools/xrun.sh WxH -s <script.gd> -- <args>
   ```
 
-  This uses Xvfb and lavapipe. The tools are `tools/capture_village.gd` and `tools/bench_village.gd`.
+  This uses Xvfb and lavapipe. The tools are `tools/capture_town.gd` and `tools/bench_town.gd` (Pilot 002: `tools/capture_village.gd`, `tools/bench_village.gd`).
 - **Windows export:**
 
   ```

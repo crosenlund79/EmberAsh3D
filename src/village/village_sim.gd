@@ -403,7 +403,7 @@ func _update(v: Villager, dt: float) -> void:
 			else:
 				v.pos += d.normalized() * step
 				target_yaw = atan2(d.x, d.z)
-			v.walk_phase += step / (v.dims["hip_h"] * 1.45) * TAU
+			v.walk_phase += step / Sim.stride_len(v.dims) * TAU
 	else:
 		target_yaw = atan2(v.face.x - v.pos.x, v.face.z - v.pos.z)
 		v.timer -= dt
@@ -412,7 +412,9 @@ func _update(v: Villager, dt: float) -> void:
 	v.yaw = lerp_angle(v.yaw, target_yaw, 1.0 - exp(-dt * 7.0))
 	# the pose target is cheap; PeopleView only applies it to drawn rigs
 	var tp := Anim.target(v.state, v, v.t)
-	var k := 1.0 - exp(-dt * 9.0)
+	# walking follows the cycle almost directly: a slow blend shrinks and
+	# delays the leg swing, so the feet would slide (Operation 003 fix)
+	var k := 1.0 - exp(-dt * (30.0 if v.state == "walk" else 9.0))
 	for b in tp:
 		if b == "_bob":
 			v.pose[b] = lerpf(v.pose.get(b, 0.0), tp[b], k)

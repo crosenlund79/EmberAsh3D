@@ -2,9 +2,9 @@
 
 ## Game Design Constitution
 
-**Version:** 0.1 — 8 December 2026  
+**Version:** 0.2 — 8 December 2026  
 **Status:** Foundational design baseline; evolving, not a feature-complete specification  
-**Active development repository:** `crosenlund79/EmberAsh3D`  
+**Active development repository:** `crosenlund79/EmberAsh3D` (the future canonical game)  
 **Legacy reference repository:** `crosenlund79/DNDBlacksmith` (read-only)
 
 > Forge their weapons. Harvest their power. Inherit their world.
@@ -28,6 +28,8 @@ The player builds a legitimate business, makes and sells equipment, cultivates r
 The ultimate ambition is to overthrow Order and establish Chaos. This replaces the previous heroic goal of helping the world survive. It does not mean indiscriminately destroying the world: the human economy, population, adventuring culture and material supply are valuable foundations of the player's growth. The player benefits from prosperity while secretly seeking to overturn the structures that sustain it.
 
 **The central contradiction:** the better the player becomes at supplying the heroes of civilization, the more capable those heroes may become of opposing the player's hidden ambitions.
+
+**Brannoc Ironhand** remains the protagonist's public human identity: a friendly, slightly older, bearded blacksmith, approachable and trustworthy. His retired-adventurer history from the legacy game is not carried over by default.
 
 The title remains **Ember & Ash**. Ember represents the warm public forge, craftsmanship and living civilization. Ash represents death, necromancy and the covert ambition beneath it.
 
@@ -57,16 +59,23 @@ The title remains **Ember & Ash**. Ember represents the warm public forge, craft
 
 **Working model:** Each NPC holds individual observations, rumours and beliefs. A town-level suspicion indicator summarizes the risk of discovery rather than giving every citizen omniscient knowledge. Separately track the realm's perception of the general undead threat. Order can fear undead attacks while continuing to trust the public blacksmith.
 
+**Agreed direction (v0.2): opposing inner voices.** In human form the player hears the necromancer's inner voice; in undead form the player hears Brannoc's inner voice. For example, trying to enter an inaccessible private home in human form might prompt: *"Commoners... utterly beneath my stature."* The exact narrative relationship between the two personalities, and their backstories, remain open.
+
 **Open decisions:** Exact transformation controls, where/when changes are possible, how evidence spreads, decay of suspicion, consequences of discovery, recovery options and whether exposure can cause a final loss. Do not assume darkness mode is restricted to nighttime.
 
 ## 4. The smithy and the Underforge — agreed direction
 
 The public smithy is a normal, welcoming, functional establishment with a warm orange forge. Beneath it lies the secret dungeon and Underforge.
 
+- **The public smithy is deliberately modest (v0.2).** It holds a traditional forge, an anvil and essential equipment, a customer area, storage and personal clutter, with Brannoc's private quarters upstairs. It leaves room for sensible later changes. It does not need every specialist workstation of the legacy design: much of the meaningful power progression will come from the Underforge.
+- **The Underforge is an ancient occult sanctuary** that predates the public smithy and has been converted into a working necromantic workshop.
+
 - A permanently blocked/locked door in the public smithy leads toward the underground area. It was sealed long ago to prevent access. A magical seal should be visible from the dungeon side. This is not the routine entrance.
 - The actual hidden entrance is a tunnel dug near the small pond, concealed by shrubbery. It leads underground to the dungeon beneath the smithy.
 - A glowing, enclosed purple furnace sits directly underneath the public forge. It is the visual and functional anchor of forbidden craftsmanship.
 - Magically bound human and monster captives are held in the dungeon. Necromantic rituals extract properties from them; the Underforge uses these to imbue equipment.
+- **The dungeon has exactly four holding cells (v0.2).** This is an intentional gameplay capacity constraint, not only an architectural detail: the player will have to decide what to do about occupied cells when particularly valuable captives become available. Prisoner-management rules remain open.
+- **A modest initial undead accommodation** lies beneath the smithy. The operation is expected to outgrow it and may later expand into an external stronghold; that stronghold is a future possibility, not an approved feature. Keep the underground modular so it can grow without major reconstruction.
 - Preserve the contrast: warm, lived-in public workshop above; restrained, ominous underground stonework and purple light below.
 
 ```text
@@ -80,7 +89,7 @@ The public smithy is a normal, welcoming, functional establishment with a warm o
                                           Hidden tunnel ---> Pond / shrubs
 ```
 
-The sketch expresses relationships, not a finalized floor plan. Interior reveal, underground access and hidden UI must not compromise the secret in the simulation. The exact dungeon layout, cell capacity, ritual stations and unlock progression remain open.
+The sketch expresses relationships, not a finalized floor plan. Interior reveal, underground access and hidden UI must not compromise the secret in the simulation. The exact dungeon layout, ritual stations, the use of the undead accommodation and unlock progression remain open. The cell count is fixed at four (above).
 
 ## 5. The Circle of Life — agreed direction and working model
 
@@ -180,9 +189,12 @@ Detailed voxels are the selected visual direction. The conventional stylized 3D 
 
 ### Dioramas and rendering
 
+- **The town (v0.2):** a prosperous medieval fantasy market town, shown in **autumn**. It is presented as adjacent, consistently sized square dioramas, each a district with its own architecture and atmosphere. Its true size stays deliberately unspecified: roads and composition imply that it continues beyond the districts shown. Only the currently viewed district needs full rendering.
 - Present the town through composed, potentially adjacent square dioramas. Use surrounding screen space for contextual menus and information rather than covering the world unnecessarily.
 - In overview mode, show exteriors and roofs only. Outdoor characters and relevant outdoor objects remain visible at appropriate detail.
 - Selecting a building reveals **only that building's interior**. All other buildings remain exterior-only. Escape or deselection restores overview mode.
+- **Multi-storey buildings (v0.2)** have selectable floors. Only the active floor's interior is rendered, chosen with a contextual floor selector.
+- **The underground is a separate diorama** from the surface presentation.
 - Reduce visual detail at distant zoom levels, including outdoor character detail where appropriate. Determine thresholds through measurement rather than guesswork.
 - Disable or cull unnecessary interior geometry, animations, lighting, shadows and effects. A roof alone does not guarantee reduced rendering cost.
 - Simulation state must remain independent of visibility. Characters continue their lives in unselected buildings and unrendered districts.
@@ -194,13 +206,21 @@ Night should be genuinely dark, not daytime with a blue tint. Use windows, stree
 
 ### Functional town expansion
 
-Bring across relevant, purposeful buildings from the legacy prototype rather than filling the town with decorative shells. Include shops, the inn and its accommodation, card-playing establishment, and separate brothel. Expand toward the docks, with animal handlers (including exotic animals) naturally located there. Exact building inventory, names, interiors, layout and services must be reconciled against the legacy project before conversion. The inn and brothel are distinct establishments; do not automatically add new social mechanics or assume the final district map.
+Bring across relevant, purposeful buildings from the legacy prototype rather than filling the town with decorative shells. Include shops, the inn and its accommodation, a card-playing establishment (for future Ironfront play), and **two separate brothels (v0.2)**: an elegant, discreet house for nobles and wealthy clients, and a modest house for ordinary townsfolk and travellers. Their presentation stays mature, grounded and non-explicit. Expand toward the docks, with ordinary and exotic animal handlers located there. Every functional establishment has a recognisable exterior and a furnished interior; most private homes may stay inaccessible. The inn and the brothels are distinct establishments; do not automatically add new social mechanics or assume the final district map.
 
-Current playtest observations to carry into the appropriate milestone: intermittent character gliding instead of walking, and Z-fighting on interior floors. These are known observations, not verified fixes.
+Playtest observations (v0.1): intermittent character gliding instead of walking, and Z-fighting on interior floors. They were investigated and fixed in Operation 003; see `docs/IMPLEMENTATION_STATUS.md`.
 
 ## 11. Technical and conversion strategy
 
-The active project is `https://github.com/crosenlund79/EmberAsh3D`. Keep the original game untouched unless explicitly authorized otherwise. Inspect compatible legacy systems before porting or replacing them; do not blindly copy obsolete assumptions from the previous heroic premise.
+The active project is `https://github.com/crosenlund79/EmberAsh3D`, and it is **the future canonical game (v0.2)**. Keep the original game untouched unless explicitly authorized otherwise.
+
+**Migration decisions (v0.2):**
+
+- **Legacy saves will not be supported.**
+- Proven legacy systems will eventually be **selectively migrated, adapted or replaced** according to their compatibility with the new premise. Migration begins only when a milestone authorizes it.
+- **Retain where compatible:** Ironfront (the card game), Steward Mode, item provenance, the crafting minigames, the adventurer simulation and workshop specialists.
+- **Obsolete:** heir restoration (ancestral restoration and the heir's claim) and the original heroic main storyline.
+- **Unresolved:** the Reliquary and the romance systems. Inspect compatible legacy systems before porting or replacing them; do not blindly copy obsolete assumptions from the previous heroic premise.
 
 Read-only reference repositories:
 
@@ -236,5 +256,6 @@ When a trade-off arises, preserve the core identity: the player is a covert unde
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-08 | Consolidated the agreed voxel direction, dual identity, Underforge, undead allegiance, Circle of Life, delegated nemesis challenges, mythical powers and Chaos victory objective. Marked implementation details and unresolved decisions separately. |
+| 0.2 | 2026-12-08 | Owner-approved decisions from the Operation 003 brief ("Beneath the Surface"). EmberAsh3D is the future canonical game; DNDBlacksmith stays a read-only legacy reference; legacy saves are not supported; legacy systems are migrated selectively (Ironfront, Steward Mode, provenance, crafting minigames, adventurer simulation and workshop specialists retained where compatible). Heir restoration and the heroic main storyline are obsolete; the Reliquary and romance systems are unresolved. Brannoc Ironhand is the public identity. Opposing inner voices (relationship unresolved). Modest public smithy with quarters upstairs; the Underforge is an ancient sanctuary; exactly four cells as a capacity constraint; modest undead accommodation, future stronghold not approved. Town as adjacent square district dioramas of an autumn market town of unspecified size; two brothels of different social class; docks with ordinary and exotic animal handlers; selectable floors with only the active floor rendered; underground as a separate diorama. Reason: the owner is constructing the physical world while gameplay rules are designed separately. Approved by the project owner in the Operation 003 brief. |
 
 Future revisions should record what changed, why it changed, and the owner's approval. Keep this constitution concise enough to remain useful; put detailed balancing, algorithms and subsystem specifications into linked documents as they are approved.
