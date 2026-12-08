@@ -10,7 +10,7 @@ extends SceneTree
 var out := "res://docs/bench/op003.md"
 var main: Node
 var rows: Array = []
-const FRAMES := 90
+const FRAMES := 30
 
 
 func _init() -> void:
