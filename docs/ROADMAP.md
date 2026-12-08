@@ -1,0 +1,82 @@
+# Ember & Ash (EmberAsh3D): roadmap and backlog
+
+**As of:** 8 December 2026
+**Design baseline:** [`GAME_DESIGN.md`](GAME_DESIGN.md) v0.1
+
+> **Nothing in this file is authorized.** It sets out a proposed order of work so that the owner can choose milestones. Each milestone starts only when the owner explicitly commissions it. Before it starts, re-read the constitution and classify the milestone as `CLAUDE.md` §2 requires.
+>
+> What exists today is in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md). How the legacy design maps onto the new one is in [`DESIGN_RECONCILIATION.md`](DESIGN_RECONCILIATION.md).
+
+The roadmap has three tracks that can advance independently, and one convergence point.
+
+## Track D: design decisions (owner)
+
+The constitution (§12) says to resolve these, **in this order**, before large-scale gameplay work. Each needs a short design paper, the owner's decision, and then a constitution revision (version bump and decision-history row). Nothing here is to be implemented while it is still open.
+
+| # | Topic | Depends on | Key open decisions (constitution §) | Legacy material to consult (read-only) |
+|---|---|---|---|---|
+| D1 | Population lifecycle | — | Births, aging, immigration, succession, replenishment, caps, timescale, monster ecology (§5.3) | `living.gd`, `companies.gd`, `village_life.gd`, adventurer retirement and newcomers |
+| D2 | Undead creation and recruitment | D1 | Hireling origins, costs, undead types, classes, fate of captives (§6, §7) | Hirelings and expeditions (field staff), apprentices (worker profiles) |
+| D3 | Essence and magic | D1, D2 | Essence categories, quantities, storage, ritual cost, depletion, compatibility, imbuement limits, extraction consequences (§6). Mythical powers (§8). | Affixes, rarity, refinement, runesmith, arcanist and alchemist specialists |
+| D4 | Expedition resolution | D2, D3 | Resolution maths, party caps, concurrency, recovery, death, equipment recovery, intelligence channels, observed combat (§7) | `expeditions`, `sponsor.gd`, adventurer simulation, danger models |
+| D5 | Nemesis progression and victory | D4 | Victory conditions per pillar, institutions vs individuals, succession, recovery of a defeated pillar, the world after Chaos (§9) | Mayor and militia, reputation, the legacy two-civilization outline (superseded) |
+| D6 | Secrecy | D1, (D5) | Transformation controls, evidence spread, suspicion decay, discovery consequences, whether exposure can end the campaign (§3) | Personality, rumours and Lore; reputation |
+
+Also open, outside the §12 agenda:
+
+- Underforge layout, capacity and unlock progression (§4).
+- The town's building inventory and district map, including the docks (§10).
+- The exact form of personal mythical-creature encounters (§8).
+
+## Track V: visual and technical (needs no unresolved design decisions)
+
+These continue the pilots. They add no gameplay mechanics, but each still needs the owner's go-ahead as a milestone.
+
+| # | Item | Why | Notes |
+|---|---|---|---|
+| V1 | **Profile on real GPUs** (mid-range and integrated, Windows) | Every frame time so far is from a software renderer. | Pilot 002 recommendation 1 |
+| V2 | **Fix the playtest observations**: character gliding, Z-fighting on interior floors | Recorded in constitution §10 | Reproduce first; candidate causes are in `IMPLEMENTATION_STATUS.md` §3 |
+| V3 | Greedy meshing with shader-side colour noise | Largest remaining triangle saving (likely 3–6× on walls, floors and roofs) | Pilot 002 recommendation 2 |
+| V4 | Ship a pre-baked mesh cache | The first start takes about 63 s | Pilot 002 recommendation 3 |
+| V5 | Square, adjacent diorama tiles with a third, whole-tile LOD tier | §10 "composed, potentially adjacent square dioramas"; a 3 × 3 overview measured 22 M triangles | Layout of the district map remains open |
+| V6 | **Underforge visual study**: enclosed purple furnace under the forge, stone dungeon, the sealed door with its seal visible from below, a pond-side tunnel concealed by shrubs | §4 and §10 visual contrast. Agreed direction, but the layout is open. | Presentation only, with a placeholder layout. It must not commit the floor plan, capacity or ritual stations. |
+| V7 | Dual-form visual study (human smith / undead necromancer) | §3 | Appearance only. Transformation controls are an open decision. |
+| V8 | Art-direction decisions on hardware: voxel sizes per tier, night brightness, aura strength | Pilot 002 recommendation 4 | Needs V1 |
+
+## Track M: migration foundations (needs an explicit scope decision)
+
+The constitution (§11) forbids full migration until its scope is authorized. Once it is, the sensible order is:
+
+1. **Decide the port strategy.**
+   - Port DNDBlacksmith's pure-logic systems (Godot 4.3, `scripts/systems/*` over a JSON-serialisable `Game.state`) to this project, or rewrite them against the new premise?
+   - What is the policy for legacy saves? A clean break is likely, because the premise changed.
+2. **State model and event bus.** One serialisable world state that the voxel views only subscribe to. This keeps simulation independent of rendering (§10).
+3. **Item identity, provenance and Lore first.** These are agreed direction (§6), engine-independent and heavily tested in the legacy code.
+4. **Then the systems the chosen vertical slice needs**, after Track D has settled their rules.
+
+## Convergence: the candidate vertical slice (proposal only)
+
+Constitution §12 describes a candidate slice. It would connect:
+
+1. a public craft transaction;
+2. a dispatched undead expedition;
+3. a returned bound captive;
+4. one extraction and imbuement cycle;
+5. the resulting equipment decision.
+
+It depends on D2, D3, D4 and parts of D1 and D6, on Track M steps 1–3, and on V6. **It is a proposal, not a commissioned milestone.**
+
+## Backlog (unscheduled, recorded so it is not lost)
+
+- Functional town buildings from the legacy prototype: shops, the inn with accommodation, a card-playing establishment, a separate brothel, the docks and animal handlers (including exotic animals). The list must be reconciled against the legacy project first (§10).
+- Multi-storey buildings and the cutaway for upper floors. The legacy smithy has a Loft.
+- A time-of-day cycle in place of the day ↔ night toggle.
+- Lightning aura arcs are thin line segments; they need a better effect.
+- Villager crowd avoidance and sitting or lying poses.
+- Re-examine the Ink & Parchment / Gothic Noir UI rule "never horror-dark" against the darkness-mode identity (see `DESIGN_RECONCILIATION.md` §2).
+
+## Change history
+
+| Date | Change |
+|---|---|
+| 2026-12-08 | First version, written when the Game Design Constitution v0.1 was adopted. |

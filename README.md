@@ -1,13 +1,38 @@
-# Ember & Ash — visual pilots (EmberAsh3D)
+# Ember & Ash (EmberAsh3D)
 
-A standalone Godot 4.7 project for exploring how Ember & Ash could look in 3D. It holds two pilots in one executable:
+> Forge their weapons. Harvest their power. Inherit their world.
 
-- **Pilot 002 — Voxel village (current default).** The village of Ashford as a voxel diorama. It shows zoom-dependent rendering, one opened building at a time with a roof and wall cutaway, a much darker night, magical item auras, a diorama-style interface, and a measured performance investigation. Write-up: [`docs/PILOT_002.md`](docs/PILOT_002.md). Stills: [`screenshots/pilot002/`](screenshots/pilot002/).
-- **Pilot 001 — The Art of Ash.** One workshop in two directions, stylized 3D and detailed voxel. Assessment: [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md). It concluded in favour of voxel, which Pilot 002 builds on.
+**Ember & Ash** is a dark medieval fantasy game. It combines blacksmithing, a living-world simulation and the covert management of adventuring parties. The player is an undead necromancer masquerading as a human blacksmith.
 
-> These are visual and technical pilots, not a production migration. No Ember & Ash gameplay system is migrated. The people's "life" is a small presentation-only loop.
+This repository is the game's **active development repository**. It is a Godot 4.7 project with a detailed voxel visual direction.
 
-## Pilot 002 — the village of Ashford
+## Start here
+
+| Document | What it is |
+|---|---|
+| [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md) | **The Game Design Constitution: the authoritative design baseline.** Read it before any milestone. |
+| [`CLAUDE.md`](CLAUDE.md) | Mandatory development rules for every session |
+| [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) | What actually exists in this repository, and how it was verified |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Proposed sequencing and backlog. Nothing in it is authorized. |
+| [`docs/DESIGN_RECONCILIATION.md`](docs/DESIGN_RECONCILIATION.md) | How the existing pilots and the legacy game (DNDBlacksmith) compare with the constitution |
+| [`docs/README.md`](docs/README.md) | Index of all documents, with their authority and status |
+
+**What is here today:** two visual and technical pilots. **No gameplay system is implemented yet.** The legacy 2D Ember & Ash, with its gameplay systems, is `crosenlund79/DNDBlacksmith`, which is read-only. Its heroic premise is superseded by the constitution wherever the two conflict.
+
+- **Pilot 002: voxel village (the default scene).** A voxel diorama village that demonstrates:
+  - zoom-dependent rendering;
+  - one opened building at a time, with a roof and wall cutaway;
+  - a much darker night;
+  - magical item auras;
+  - a diorama-style interface;
+  - a measured performance investigation.
+
+  Write-up: [`docs/PILOT_002.md`](docs/PILOT_002.md). Stills: [`screenshots/pilot002/`](screenshots/pilot002/). Its village, names and cast are placeholders, not canon.
+- **Pilot 001: The Art of Ash.** One workshop in two directions, stylized 3D and detailed voxel. Assessment: [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md). Voxel was then selected; the stylized direction is historical.
+
+> The villagers' "life" in the pilots is a small loop that exists only for presentation. It is not the game's simulation.
+
+## Pilot 002 — voxel village ("Ashford", placeholder)
 
 **Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+).
 
@@ -62,7 +87,7 @@ tools/xrun.sh 1280x720 -s tools/capture_village.gd -- --out=screenshots/pilot002
 tools/xrun.sh 1280x720 -s tools/bench_village.gd -- --scenario=village --no-tilt --no-ui --out=docs/bench --toggles --lodtest
 ```
 
-## Pilot 001 — The Art of Ash: one workshop, two directions
+## Pilot 001 — The Art of Ash: one workshop, two directions (historical)
 
 A standalone Godot 4.7 project that renders **one blacksmith's workshop in two
 visual directions** inside a single executable:

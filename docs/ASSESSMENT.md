@@ -1,5 +1,12 @@
 # The Art of Ash — Visual Exploration Pilot 001: Assessment
 
+> **Historical document (Pilot 001, December 2026).** It is kept as the record of how the visual direction was chosen. The Game Design Constitution ([`GAME_DESIGN.md`](GAME_DESIGN.md)) now governs. Where the two differ, the constitution wins:
+>
+> - **§12 Recommendation is superseded in part.** Detailed voxel (Direction B) is now the **selected** direction (constitution §10). Keeping Direction A alive and "Pilot 002-A" (a licensed stylized character pack) are no longer pursued. Direction A code stays only as a historical comparison.
+> - **§1.1 and §10 are superseded.** The legacy rule that Gothic Noir only "seasons" the night and is "never horror-dark" is no longer fixed. The constitution asks for a genuinely dark night and a menacing (not cartoonish) dark persona and Underforge. Ink & Parchment / Gothic Noir is a compatible direction to explore.
+> - **§1.3 and §8 are superseded.** Legacy systems will not "survive unchanged". The premise changed, so each system must be reconciled before porting. See [`DESIGN_RECONCILIATION.md`](DESIGN_RECONCILIATION.md).
+> - EmberAsh3D is now the active development repository, not a side pilot.
+
 > This is an exploratory visual pilot. It does not authorise converting Ember & Ash.
 > Nothing in Ember & Ash (DNDBlacksmith) or its roadmap was changed. All reference
 > repositories were read, never written.

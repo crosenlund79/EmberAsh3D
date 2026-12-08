@@ -1,5 +1,12 @@
 # Ember & Ash — Voxel Visual Pilot 002
 
+> **Pilot record (December 2026).** The Game Design Constitution ([`GAME_DESIGN.md`](GAME_DESIGN.md)) now governs. Current status is tracked in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md). Read this document with these points in mind:
+>
+> - **The village content is placeholder, not canon.** The name "Ashford", its buildings (tavern, miller, weaver, reeve, chandler, barn, cooper) and its cast (watch, priest, hedge-wizard, stranger) were invented for the pilot. The town is to be built from the legacy venues (constitution §10). The smithy has no sealed door, pond tunnel or Underforge yet (§4).
+> - **The seven aura elements and the named relics are illustrative.** Essence categories are an open decision (§6).
+> - **The rendering rules demonstrated here match constitution §10**: overview exteriors only, the selected interior only, measured LOD, a dark night, and simulation independent of visibility.
+> - **§10.5 "gameplay staying in Ember & Ash's own systems" is superseded.** Legacy systems must be reconciled with the new premise before porting ([`DESIGN_RECONCILIATION.md`](DESIGN_RECONCILIATION.md)).
+
 **The village of Ashford:** a voxel diorama of a small medieval village built around
 Pilot 001's blacksmith workshop. It tests the rendering strategy a voxel Ember & Ash
 would need:
