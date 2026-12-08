@@ -304,6 +304,8 @@ static func _wall_span(o: Array, r: Rect2, holes: Array, mat: String, col: Strin
 	for i in xs.size() - 1:
 		var a: float = xs[i]
 		var b: float = xs[i + 1]
+		if b - a < 0.01:
+			continue   # sliver between coincident edges (its cells were skipped below anyway)
 		var y_cuts := [r.position.y, r.end.y]
 		for h in holes:
 			if Rect2(a + 0.001, r.position.y, b - a - 0.002, r.size.y).intersects(h):

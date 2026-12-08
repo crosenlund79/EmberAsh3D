@@ -134,8 +134,8 @@ func setup(w: TownWorld) -> void:
 			var placed := 0
 			for s in spots:
 				var tag: String = s["tag"]
-				if b["id"] == "smithy" and tag in ["smith", "keeper"]:
-					continue      # Brannoc himself works the smithy
+				if b["id"] == "smithy" and tag in ["smith", "keeper", "resident"]:
+					continue      # Brannoc himself works and lives in the smithy (the protagonist)
 				var must := tag in ["keeper", "musician", "serving", "smith", "worker"]
 				if not must and (placed >= 4 or rng.randf() > 0.7):
 					continue

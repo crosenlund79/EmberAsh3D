@@ -65,6 +65,7 @@ Presentation (src/town/*.gd)                TownMain (view state: realm,
 | Escape returns to the overview | Esc steps back one level: floor/building → district overview; Underforge → surface. |
 | Zoom LOD for characters | Outdoor people: rig at 1/48 m within 22 m, flipbook at 1/16 m beyond. Indoor, underground and bound people always use the rig (they are only drawn when close). |
 | Underground separate; hidden costs nothing | The Underforge is one scene branch built on the first visit; while above ground it is invisible and its lights are off. While below, every district is invisible. |
+| Underground lighting | No sky below ground: a dim, cool light from above (the cut-away diorama convention), a low ambient, the shadowed purple furnace light and five small shadowless lights (brazier, seal, candles, ritual ring). The first capture run showed the rooms almost black apart from emissive details; the fill and ambient were added after that review. |
 | Dark nights, emissive preferred | Windows, lamps, the furnace, the seal and the braziers glow by emissive material; real lights are few and mostly shadowless (one shadowed light per opened interior and for the furnace). |
 
 ## 4. The playtest observations: causes and fixes

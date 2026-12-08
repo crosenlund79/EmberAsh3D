@@ -90,7 +90,7 @@ func _run() -> void:
 	await main.go_under(true, true)
 	main.camrig.snap()
 	await _measure("Underforge overview")
-	_view(UnderforgeData.forge_xz() + Vector3(0, 1.0, 1.5), 20.0, 30.0, 8.0)
+	_view(UnderforgeData.forge_xz() + Vector3(0, 0.8, 1.2), 15.0, 56.0, 8.5)
 	await _measure("Underforge furnace close")
 	var f := FileAccess.open(out, FileAccess.WRITE)
 	f.store_string("# Operation 003 measurements\n\nRenderer: %s / %s. Resolution %s. %d frames per view.\n\n" % [

@@ -7,7 +7,10 @@ extends Node3D
 ##
 ## Lights: the furnace is the one shadowed light (purple); a brazier and the
 ## seal add small shadowless purple; two candle groups add small warm points.
-## Everything else glows by emissive material only.
+## Everything else glows by emissive material only. The rooms themselves are
+## read by TownLighting's dim, cool fill from above and a low ambient (the
+## UNDER preset): without them only the emissive details showed (Operation 003
+## review).
 
 signal progress(frac: float, what: String)
 
@@ -166,7 +169,7 @@ func _add_light(pos: Vector3, col: Color, energy: float, rng: float, shadow: boo
 
 func _lights() -> void:
 	var f := UnderforgeData.forge_xz()
-	_add_light(f + Vector3(0, 1.3, 1.6), Color(0.62, 0.36, 1.0), 4.5, 11.0, true, "furnace")
+	_add_light(f + Vector3(0, 1.3, 1.8), Color(0.62, 0.36, 1.0), 7.0, 13.0, true, "furnace")
 	_add_light(Vector3(5.6, UnderforgeData.UY + 1.2, 44.5), Color(0.55, 0.3, 0.9), 1.3, 5.0, false, "brazier")
 	_add_light(UnderforgeData.seal_xz() + Vector3(-0.8, 1.0, 0), Color(0.62, 0.4, 1.0), 0.9, 3.5, false, "seal")
 	_add_light(Vector3(-16.2, UnderforgeData.UY + 0.6, 48.4), Color(1.0, 0.62, 0.3), 1.2, 4.5, false, "candle")

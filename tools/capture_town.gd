@@ -1,6 +1,6 @@
 extends SceneTree
 ## Operation 003 stills: districts, docks, interiors, both forms, the Underforge.
-##   tools/xrun.sh 1920x1080 -s tools/capture_town.gd -- --out=screenshots/op003 [--set=quick|all]
+##   tools/xrun.sh 1920x1080 -s tools/capture_town.gd -- --out=screenshots/op003 [--set=quick|all|smithy|under]  (smithy: 06-07, 15-18; under: 22-26)
 ## Never part of a build.
 
 var out := "res://screenshots/op003"
@@ -70,6 +70,22 @@ func _prot() -> Vector3:
 	return main.world.protagonist.pos
 
 
+## Close-ups of both forms at the anvil, camera in front of the protagonist,
+## turned yaw_off degrees from the way he faces.
+const FORM_YAW := -40.0
+
+func _forms(yaw_off: float, suffix: String) -> void:
+	var yaw := rad_to_deg(main.world.protagonist.yaw) + yaw_off
+	_view(_prot() + Vector3(0, 1.0, 0), yaw, 20.0, 3.6)
+	await _settle(25)
+	await _shot("16_brannoc_human_close" + suffix)
+	main.demo.toggle_form()
+	await _settle(25)
+	await _shot("17_necrosmith_in_smithy_close" + suffix)
+	main.demo.toggle_form()
+	await _settle(5)
+
+
 func _run() -> void:
 	if not main.ready_done:
 		await main.built
@@ -78,6 +94,18 @@ func _run() -> void:
 	await _settle(10)
 	await _shot("01_ironhand_overview_day")
 	if set_name == "quick":
+		quit()
+		return
+	if set_name == "under":
+		await _below()
+		quit()
+		return
+	if set_name == "smithy":
+		for e in [["inn", 0, "06_inn_taproom"], ["inn", 1, "07_inn_rooms_upstairs"]]:
+			await _open(e[0], e[1])
+			await _shot(e[2])
+		main.back()
+		await _smithy()
 		quit()
 		return
 	# every district, day
@@ -103,18 +131,7 @@ func _run() -> void:
 		await _open(e[0], e[1])
 		await _shot(e[2])
 	main.back()
-	# the smithy and Brannoc
-	await _open("smithy", 0)
-	await _shot("15_smithy_ground_brannoc")
-	_view(_prot() + Vector3(0, 0.9, 0), 210.0, 26.0, 4.2)
-	await _settle(25)
-	await _shot("16_brannoc_human_close")
-	main.demo.toggle_form()
-	await _settle(25)
-	await _shot("17_necrosmith_in_smithy_close")
-	main.demo.toggle_form()
-	await _open("smithy", 1)
-	await _shot("18_smithy_quarters_upstairs")
+	await _smithy()
 	main.back()
 	await _settle(5)
 	# the pond and the thicket
@@ -129,23 +146,38 @@ func _run() -> void:
 	await _travel("lantern")
 	await _shot("21_lantern_row_night")
 	_night(false)
-	# below
+	await _below()
+	quit()
+
+
+## The Underforge shots (22-26).
+func _below() -> void:
 	main.demo.toggle_form()
 	main.demo.toggle_realm()
 	await main.go_under(true, true)
 	main.camrig.snap()
 	await _settle(30)
 	await _shot("22_underforge_overview")
-	_view(UnderforgeData.forge_xz() + Vector3(0, 1.0, 1.5), 20.0, 30.0, 7.5)
+	_view(UnderforgeData.forge_xz() + Vector3(0, 0.8, 1.2), 15.0, 56.0, 8.5)
 	await _settle(25)
 	await _shot("23_underforge_furnace_necrosmith")
-	_view(Vector3(1.6, -6.4, 44.5), 0.0, 52.0, 11.0)
+	_view(Vector3(-0.2, -6.6, 44.5), 20.0, 64.0, 13.0)
 	await _settle(25)
 	await _shot("24_underforge_cells")
 	_view(Vector3(-16.2, -6.5, 44.4), -30.0, 44.0, 11.0)
 	await _settle(25)
 	await _shot("25_underforge_sanctuary")
-	_view(UnderforgeData.seal_xz() + Vector3(-2.5, -1.5, 0), -70.0, 30.0, 8.0)
+	_view(UnderforgeData.seal_xz() + Vector3(-0.8, -0.5, 0), -75.0, 24.0, 6.5)
 	await _settle(25)
 	await _shot("26_underforge_sealed_door_from_below")
-	quit()
+
+
+## The smithy and both forms (15-18).
+func _smithy() -> void:
+	await _open("smithy", 0)
+	await _shot("15_smithy_ground_brannoc")
+	await _forms(FORM_YAW, "")
+	main.back()
+	await _settle(5)
+	await _open("smithy", 1)
+	await _shot("18_smithy_quarters_upstairs")

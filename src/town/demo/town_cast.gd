@@ -111,7 +111,7 @@ static func bound_pose(dims: Dictionary, variant: int) -> Dictionary:
 
 ## Spot tag -> how the context panel names an unnamed person there.
 const TAG_NAMES := {
-	"keeper": "Keeper", "customer": "A customer", "patron": "A patron", "musician": "A musician", "serving": "Serving",
+	"keeper": "Keeper", "customer": "A customer", "patron": "A patron", "musician": "A musician", "serving": "Serving staff",
 	"guest": "A guest", "companion": "A companion of the house", "visitor": "A visitor", "player": "A card player",
 	"onlooker": "An onlooker", "resident": "A resident", "worker": "A worker", "servant": "A servant", "smith": "The smith",
 	"walker": "A passer-by", "stall": "A stallholder", "docker": "A docker", "carter": "A carter", "herder": "An animal handler",

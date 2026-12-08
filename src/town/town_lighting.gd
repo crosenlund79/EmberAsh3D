@@ -48,9 +48,15 @@ const NIGHT := {
 	"fog": Color(0.28, 0.32, 0.48), "fog_d": 0.006, "room_fog": 0.06, "exposure": 1.1, "lamp": 1.0,
 	"glow": 1.0, "sat": 0.9,
 }
+## Below ground: no sky. The diorama is read by a dim, cool light from
+## above (the same convention as the cut-away surface interiors: the viewer
+## looks into a cut block), a low ambient, and the purple furnace, seal and
+## braziers. Operation 003 review: with ambient 0.07 and no fill the rooms
+## rendered black apart from emissive details.
 const UNDER := {
-	"bg": Color("#030205"), "amb": Color(0.3, 0.26, 0.4), "amb_e": 0.07,
-	"fog": Color(0.32, 0.24, 0.44), "fog_d": 0.012, "glow": 1.1, "exposure": 1.15, "sat": 0.86,
+	"bg": Color("#030205"), "amb": Color(0.34, 0.3, 0.44), "amb_e": 0.32,
+	"fill": Color(0.62, 0.56, 0.82), "fill_e": 0.42,
+	"fog": Color(0.32, 0.24, 0.44), "fog_d": 0.010, "glow": 1.1, "exposure": 1.2, "sat": 0.86,
 }
 
 
@@ -223,7 +229,7 @@ func _apply() -> void:
 	sun.visible = under_k < 0.999
 	sun.rotation_degrees = c.call("sun_rot")
 	fill.light_color = c.call("fill")
-	fill.light_energy = (c.call("fill_e") as float) * (1.0 - under_k)
+	fill.light_energy = c.call("fill_e")
 	# lit windows glow at night; below ground there are no windows to see
 	RenderingServer.global_shader_parameter_set("lamp_glow", c.call("lamp"))
 
