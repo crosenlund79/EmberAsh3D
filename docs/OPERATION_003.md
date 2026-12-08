@@ -112,12 +112,30 @@ The remaining slip comes from the knee bend and hip bob, which the curve does no
 
 Measured in the cloud container with **lavapipe, a CPU Vulkan driver: no GPU was available.** Frame times are relative only, and are not a statement about real GPUs. Triangle and draw-call counts do transfer. Full table: [`bench/op003_software.md`](bench/op003_software.md).
 
-PERF_SUMMARY
+Summary (1280 × 720, tilt-shift off):
+
+| View | Triangles | Draw calls | People drawn (rig + flipbook) | Video memory |
+|---|---|---|---|---|
+| District overviews, day (four) | 5.1–6.3 M | 267–318 | 7–18 | 1.2–1.35 GB |
+| Street level, harbour / Lantern Row at night | 4.8–5.5 M | 287–289 | 9–14 | 1.24–1.35 GB |
+| The inn's taproom open, night (busiest view) | 7.5 M | 500 | 15 | 1.56 GB |
+| The inn's guest rooms (floor 2) | 5.6 M | 170 | 10 | 1.59 GB |
+| The smithy open, day | 5.4 M | 457 | 10 | 1.37 GB |
+| The Underforge overview / furnace close-up | 4.1 / 3.0 M | 337 / 143 | 8 | 1.3 GB |
+
+- **Only the viewed district is full.** The neighbouring districts drawn past the edges at 1/5 m shells cost about a quarter of their 1/10 m triangles; without that tier an overview measured 11.5 M triangles during development, now 5–6 M. The district plinths were 611 k triangles each as voxels and are now two boxes.
+- **People:** of about 110 simulated people, 7–18 are drawn in any view; the rest cost nothing to draw.
+- **Memory:** the review found the voxel mesh cache kept every visited district and interior in video memory (3.1 GB after a short tour). The cache is now weak; the same tour peaks at 1.6 GB and returns to 1.3 GB (table in the bench file).
+- **Start-up:** about 5 s with a warm disk cache; about 140 s for the first, cold start (all voxelisation, 4 cores).
+- Frame times on the software renderer were 1–3 s per frame and mean nothing for hardware. **Greedy meshing (roadmap V3) remains the largest available saving**, and the triangle counts above, not the frame times, are the figures to take to a GPU test (V1).
 
 ## 6. Known limitations
 
 - **No GPU measurements.** The Windows build was exported in the container and has not been run on Windows or a real GPU.
-- **First start is slow:** voxelising the whole town and cast takes minutes on a 4-core CPU (about 140 s measured here); later starts load the disk cache (about 26 s here). The cache grows to several hundred MB in the user folder.
+- **First start is slow:** voxelising the whole town and cast takes over two minutes on a 4-core CPU (about 140 s measured here); later starts load the disk cache (about 5 s here). The cache grows to several hundred MB in the user folder.
+- **Travelling to a district** reloads its near meshes from the disk cache (they are freed when it is left), which can cause a short hitch on arrival.
+- **The Underforge is lit for readability** by a dim fill from above; whether it is dark enough, or too dark, needs judging on a real monitor and GPU.
+- **A bright, blown-out patch** appears on a white surface at the docks in direct sun (`screenshots/op003/03`); not investigated.
 - **No sitting, lying or seated card-playing poses.** People at tables, card tables and beds stand or lean. Captives use one fixed kneeling pose.
 - **People do not avoid each other** and walk fixed lanes; there are no doors opening.
 - **Ambience loops** converted from the legacy project may click at the loop seam; spatial mixing was checked only by reading levels, not by listening on speakers.

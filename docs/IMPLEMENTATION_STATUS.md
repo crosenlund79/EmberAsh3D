@@ -89,11 +89,10 @@ Both were reproduced, their causes found and fixed at the cause. Details and mea
 
 - **Engine:** Godot 4.7.2, Forward+.
 - **Voxel meshing:** face culling, with no greedy meshing. Colour noise is baked per voxel, so flat surfaces are as expensive as rough ones.
-- **Baking:** the first start bakes the voxel meshes in about 63 s (4 cores); later starts take 12–14 s from a cache of about 120 MB in `user://voxcache`.
+- **Baking:** the first start voxelises everything on all cores (Operation 003 town: about 140 s on 4 cores); later starts load the disk cache in `user://voxcache` (town: about 5 s). Since Operation 003 the in-memory mesh cache is weak, so meshes of districts and interiors no longer in view are freed (they reload from disk).
 - **Measured budget (software renderer, 1280 × 720):**
-  - village overview: about 3.9 M triangles and 181 draw calls;
-  - opened smithy at night: about 10 M triangles and 820–860 draw calls;
-  - 3 × 3 settlement overview: 22 M triangles, so a coarser tier is needed.
+  - Pilot 002 village overview: about 3.9 M triangles and 181 draw calls; opened smithy at night: about 10 M triangles and 820–860 draw calls;
+  - Operation 003 town: district overviews 5.1–6.3 M triangles and 267–318 draw calls; the busiest view (inn taproom, night) 7.5 M and 500; the Underforge 3–4 M; video memory 1.2–1.6 GB. Details in `docs/bench/op003_software.md`.
 - **Windows build:** exported in the container but **never run on Windows or a real GPU.**
 
 ## 5. Legacy systems not yet ported
