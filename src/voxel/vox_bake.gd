@@ -2,7 +2,11 @@ class_name VoxBake
 extends RefCounted
 ## Pilot 002 build pipeline for voxel meshes:
 ##  1. memory cache (same recipe + voxel size -> same Mesh, shared by every
-##     instance: ten identical cottages cost one mesh),
+##     instance: ten identical cottages cost one mesh). WEAK since Operation
+##     003: a mesh lives while some node (or job) uses it and is freed with
+##     the last one; coming back reloads it from the disk cache. The strong
+##     cache kept every district and interior ever visited in video memory
+##     (measured: 1.2 GB after one district, 3.1 GB after visiting all).
 ##  2. disk cache in user://voxcache (a baked mesh is loaded, not rebuilt, on
 ##     every later start - the "offline bake" that Pilot 001 only proposed),
 ##  3. misses are voxelised and meshed on worker threads (pure data), and only
@@ -13,7 +17,7 @@ extends RefCounted
 const VERSION := "v3"
 const DIR := "user://voxcache"
 
-static var _mem := {}
+static var _mem := {}          # key -> WeakRef(ArrayMesh)
 static var _mat: ShaderMaterial
 static var stats := {"jobs": 0, "mem_hits": 0, "disk_hits": 0, "built": 0, "build_ms": 0, "load_ms": 0}
 static var use_disk := true
@@ -85,9 +89,12 @@ static func _resolve(j: Dictionary) -> void:
 	var k := key_of(j)
 	j["_k"] = k
 	if _mem.has(k):
-		j["mesh"] = _mem[k]
-		stats["mem_hits"] += 1
-		return
+		var hit = (_mem[k] as WeakRef).get_ref()
+		if hit != null:
+			j["mesh"] = hit
+			stats["mem_hits"] += 1
+			return
+		_mem.erase(k)
 	if use_disk:
 		var path := "%s/%s.res" % [DIR, k]
 		if ResourceLoader.exists(path):
@@ -95,7 +102,7 @@ static func _resolve(j: Dictionary) -> void:
 			if m != null:
 				if m.get_surface_count() > 0:
 					m.surface_set_material(0, material())
-				_mem[k] = m
+				_mem[k] = weakref(m)
 				j["mesh"] = m
 				stats["disk_hits"] += 1
 
@@ -117,7 +124,7 @@ static func _finish(j: Dictionary) -> void:
 		ResourceSaver.save(m, "%s/%s.res" % [DIR, j["_k"]], ResourceSaver.FLAG_COMPRESS)
 	if m.get_surface_count() > 0:
 		m.surface_set_material(0, material())
-	_mem[j["_k"]] = m
+	_mem[j["_k"]] = weakref(m)
 	j["mesh"] = m
 	stats["built"] += 1
 

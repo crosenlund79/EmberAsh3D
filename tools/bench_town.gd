@@ -92,6 +92,12 @@ func _run() -> void:
 	await _measure("Underforge overview")
 	_view(UnderforgeData.forge_xz() + Vector3(0, 0.8, 1.2), 15.0, 56.0, 8.5)
 	await _measure("Underforge furnace close")
+	# back to where the tour started: memory should return near its first value
+	await main.go_under(false, true)
+	main.back()
+	await main.travel("ironhand", true)
+	main.camrig.snap()
+	await _measure("ironhand overview, day, after the tour")
 	var f := FileAccess.open(out, FileAccess.WRITE)
 	f.store_string("# Operation 003 measurements\n\nRenderer: %s / %s. Resolution %s. %d frames per view.\n\n" % [
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), str(root.get_viewport().get_visible_rect().size), FRAMES])
