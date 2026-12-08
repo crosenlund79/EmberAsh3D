@@ -130,7 +130,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		match (ev as InputEventKey).keycode:
 			KEY_TAB:
-				set_style("vox" if style_id == "3d" else "3d")
+				# keyboard test mode: Tab walks the interface (1 / 2 still switch)
+				if DevSettings.keyboard_mode:
+					if get_viewport().gui_get_focus_owner() == null:
+						hud.focus_first()
+				else:
+					set_style("vox" if style_id == "3d" else "3d")
 			KEY_1:
 				set_style("3d")
 			KEY_2:

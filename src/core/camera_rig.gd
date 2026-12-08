@@ -5,6 +5,9 @@ extends Node3D
 ## keeps the exact view.
 ##   Mouse: wheel zoom, right-drag rotate/tilt, middle-drag pan.
 ##   Keys:  Q/E rotate, W/A/S/D pan, Z/X zoom, R reset.
+##   Keyboard-only test mode (DevSettings): the arrows turn and tilt instead
+##   of right-drag, at the adjustable look sensitivity; Q/E do not turn (Q is
+##   the scene's secondary action there).
 
 var cam: Camera3D
 var focus := Vector3(0.0, 0.6, 0.0)
@@ -25,11 +28,14 @@ var bounds := Rect2(-7.0, -6.0, 14.0, 13.0)
 var far_clip := 120.0
 ## Operation 003: follow rate (per second); lowered for long travels.
 var smooth := 7.0
+## Off while a menu is open: no key moves the camera.
+var input_enabled := true
 
 const DEFAULT := {"focus": Vector3(0.0, 0.6, 0.0), "yaw": 32.0, "pitch": 48.0, "dist": 13.5}
 
 
 func _ready() -> void:
+	DevSettings.ensure_loaded()
 	cam = Camera3D.new()
 	cam.fov = 38.0
 	cam.near = 0.05
@@ -90,11 +96,36 @@ func _pan(v: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	var k := 3.0 * delta
-	if Input.is_key_pressed(KEY_Q):
-		yaw += 1.4 * delta
-	if Input.is_key_pressed(KEY_E):
-		yaw -= 1.4 * delta
+	if input_enabled:
+		_keys(delta)
+	if follow != null and is_instance_valid(follow):
+		focus = follow.global_position + Vector3(0, 1.0, 0)
+	var s := 1.0 - exp(-delta * smooth)
+	_f = _f.lerp(focus, s)
+	_y = lerp_angle(_y, yaw, s)
+	_p = lerpf(_p, pitch, s)
+	_d = lerpf(_d, dist, s)
+	_update_cam()
+
+
+func _keys(delta: float) -> void:
+	if DevSettings.keyboard_mode:
+		# arrows stand in for right-drag: held keys turn at a steady rate, the
+		# usual smoothing below keeps it soft
+		var ls := DevSettings.look_sens
+		if Input.is_key_pressed(KEY_LEFT):
+			yaw += DevSettings.YAW_RATE * ls * delta
+		if Input.is_key_pressed(KEY_RIGHT):
+			yaw -= DevSettings.YAW_RATE * ls * delta
+		if Input.is_key_pressed(KEY_UP):
+			pitch = clampf(pitch - DevSettings.PITCH_RATE * ls * delta, deg_to_rad(18), deg_to_rad(80))
+		if Input.is_key_pressed(KEY_DOWN):
+			pitch = clampf(pitch + DevSettings.PITCH_RATE * ls * delta, deg_to_rad(18), deg_to_rad(80))
+	else:
+		if Input.is_key_pressed(KEY_Q):
+			yaw += 1.4 * delta
+		if Input.is_key_pressed(KEY_E):
+			yaw -= 1.4 * delta
 	var pv := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A):
 		pv.x -= 1
@@ -110,14 +141,6 @@ func _process(delta: float) -> void:
 		dist = clampf(dist * (1.0 - delta), min_d, max_d)
 	if Input.is_key_pressed(KEY_X):
 		dist = clampf(dist * (1.0 + delta), min_d, max_d)
-	if follow != null and is_instance_valid(follow):
-		focus = follow.global_position + Vector3(0, 1.0, 0)
-	var s := 1.0 - exp(-delta * smooth)
-	_f = _f.lerp(focus, s)
-	_y = lerp_angle(_y, yaw, s)
-	_p = lerpf(_p, pitch, s)
-	_d = lerpf(_d, dist, s)
-	_update_cam()
 
 
 func _update_cam() -> void:
@@ -125,6 +148,13 @@ func _update_cam() -> void:
 	cam.far = far_clip
 	cam.global_position = _f + off
 	cam.look_at(_f, Vector3.UP)
+
+
+## The screen point the keyboard aims with: where the orbit centre is drawn.
+func aim_point() -> Vector2:
+	if cam.is_position_behind(_f):
+		return cam.get_viewport().get_visible_rect().size * 0.5
+	return cam.unproject_position(_f)
 
 
 func get_state() -> Dictionary:

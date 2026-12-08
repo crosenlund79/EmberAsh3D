@@ -94,6 +94,7 @@ Both were reproduced, their causes found and fixed at the cause. Details and mea
   - Pilot 002 village overview: about 3.9 M triangles and 181 draw calls; opened smithy at night: about 10 M triangles and 820–860 draw calls;
   - Operation 003 town: district overviews 5.1–6.3 M triangles and 267–318 draw calls; the busiest view (inn taproom, night) 7.5 M and 500; the Underforge 3–4 M; video memory 1.2–1.6 GB. Details in `docs/bench/op003_software.md`.
 - **Windows build:** exported in the container but **never run on Windows or a real GPU.**
+- **Keyboard-only test mode** (development and playtesting tooling, not a game option; `docs/KEYBOARD_TEST_MODE.md`): a persistent setting (`user://settings.cfg`) in a new Esc pause / settings panel. Arrow look with adjustable sensitivity, F / Q as primary / secondary action at the camera's aim point, Tab / Enter on the interface, no mouse dependency. Full in Operation 003; lighter in the pilots. Verified by `tools/test_keyboard.gd` (37 checks, key events only, headless; the town runs in a 1280 × 720 sub-viewport so screen-space picking is real) and by screenshots under the software renderer; the pilots' part is compile-checked only. Not tried on Shadow PC or in a browser stream.
 
 ## 5. Legacy systems not yet ported
 

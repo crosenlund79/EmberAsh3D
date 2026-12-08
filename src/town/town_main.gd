@@ -24,6 +24,13 @@ extends Node
 ## Command line (after --): --district=<id> --select=<building> --floor=<k>
 ##   --under --form=necro --night --no-ui --no-tilt --cold
 ##   --pilot001 (Pilot 001 workshop) --pilot002 (Pilot 002 village)
+##
+## Keyboard-only test mode (DevSettings, docs/KEYBOARD_TEST_MODE.md): a
+## playtesting utility. The arrows look, F is the primary action (what a left
+## click would do, at the aim point: where the camera's orbit centre is drawn),
+## Q / Shift+Q the secondary (aim at the next / previous target), B transforms
+## (F is taken), Tab / Enter work the interface. Esc at the top level opens the
+## pause / settings panel in either profile.
 
 const OVERVIEW := {"yaw": 24.0, "pitch": 52.0, "dist": 94.0}
 const UNDER_VIEW := {"focus": Vector3(-7.5, -6.6, 46.0), "yaw": 18.0, "pitch": 56.0, "dist": 46.0}
@@ -54,6 +61,10 @@ var _hover_t := 0.0
 var _ctx_t := 0.0
 var _edge_t := 0.0
 var _t := 0.0
+var _pause_was := false
+var _kb_list: Array = []        # keyboard targets: [{pos, node?}]
+var _kb_key := ""
+var _kb_i := -1
 
 signal built
 
@@ -99,6 +110,9 @@ func _ready() -> void:
 	hud.night_pressed.connect(toggle_night)
 	hud.floor_pressed.connect(func(k): set_floor(k))
 	hud.back_pressed.connect(func(): back())
+	hud.menu_pressed.connect(open_menu)
+	hud.menu_closed.connect(close_menu)
+	hud.keyboard_mode_toggled.connect(set_keyboard_mode)
 	demo.voice.connect(func(line, who): hud.say(line, who))
 	world.form_changed.connect(func(_f): _refresh_ctx())
 	var bl := TownData.buildings()
@@ -314,6 +328,7 @@ func _edge_travel(did: String) -> void:
 
 
 func back(to_overview := true) -> void:
+	camrig.follow = null
 	if selected or house:
 		_deselect_now()
 		if to_overview:
@@ -392,14 +407,34 @@ func toggle_night() -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if not ready_done:
 		return
+	if hud.menu_open:
+		if ev is InputEventKey and ev.pressed and not ev.echo and (ev as InputEventKey).keycode == KEY_ESCAPE:
+			close_menu()
+			get_viewport().set_input_as_handled()
+		return
+	var kb := DevSettings.keyboard_mode
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		match (ev as InputEventKey).keycode:
 			KEY_ESCAPE:
-				back()
+				escape()
 			KEY_N:
 				toggle_night()
 			KEY_F:
-				demo.toggle_form()
+				if kb:
+					kb_primary()
+				else:
+					demo.toggle_form()
+			KEY_B:
+				if kb:
+					demo.toggle_form()
+			KEY_Q:
+				if kb:
+					kb_secondary(-1 if (ev as InputEventKey).shift_pressed else 1)
+			KEY_TAB:
+				# the GUI moves focus once a button holds it; this is the first press
+				if kb and get_viewport().gui_get_focus_owner() == null:
+					hud.focus_first()
+					get_viewport().set_input_as_handled()
 			KEY_G:
 				demo_realm()
 			KEY_T:
@@ -421,6 +456,105 @@ func _unhandled_input(ev: InputEvent) -> void:
 				screenshot("user://town_%d.png" % Time.get_ticks_msec())
 	elif ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_click((ev as InputEventMouseButton).position)
+
+
+## Esc: back out of whatever is open; at the top level (the district or the
+## Underforge overview, camera at rest) it pauses and opens the settings.
+func escape() -> void:
+	if busy:
+		return
+	if selected or house or picked != null or camrig.follow != null:
+		back()
+		return
+	var f: Vector3 = UNDER_VIEW["focus"] if under else TownData.centre(district) + Vector3(0, -1.0, 2.0)
+	var d: float = UNDER_VIEW["dist"] if under else OVERVIEW["dist"]
+	if camrig.focus.distance_to(f) > 1.0 or absf(camrig.dist - d) > 1.0:
+		back()
+		return
+	open_menu()
+
+
+func open_menu() -> void:
+	if hud.menu_open or busy:
+		return
+	_pause_was = world.paused
+	world.paused = true
+	camrig.input_enabled = false
+	DevSettings.apply_input_map(true)
+	hud.show_hover("", Vector2.ZERO)
+	hud.show_menu(true)
+
+
+func close_menu() -> void:
+	if not hud.menu_open:
+		return
+	hud.show_menu(false)
+	world.paused = _pause_was
+	camrig.input_enabled = true
+	DevSettings.apply_input_map(false)
+
+
+func set_keyboard_mode(on: bool) -> void:
+	DevSettings.set_keyboard_mode(on, hud.menu_open)
+	hud.apply_keyboard_mode(on)
+	_kb_key = ""
+
+
+# --- keyboard test mode: primary / secondary actions -----------------------------------
+
+## F: what a left click does, at the aim point (no cursor, no mouse).
+func kb_primary() -> void:
+	_click(camrig.aim_point())
+
+
+## Q / Shift+Q: aim at the next / previous thing F can act on here — the open
+## establishments and the way down in a district, the people on an open
+## floor, the Underforge's named places and the people below. People are
+## followed, so the aim stays on them as they move.
+func kb_secondary(step: int) -> void:
+	if busy:
+		return
+	var key := "%s|%s|%s|%d|%s" % [under, district, selected.id if selected else "", selected.floor if selected else -1, camrig.dist < 30.0]
+	if key != _kb_key:
+		_kb_key = key
+		_kb_list = _kb_targets()
+		_kb_i = -1 if step > 0 else 0
+	if _kb_list.is_empty():
+		return
+	_kb_i = posmod(_kb_i + step, _kb_list.size())
+	var t: Dictionary = _kb_list[_kb_i]
+	var n = t.get("node")
+	if n != null and is_instance_valid(n):
+		camrig.follow = n
+	else:
+		camrig.follow = null
+		camrig.focus = t["pos"]
+
+
+func _kb_targets() -> Array:
+	var out := []
+	if under:
+		for pn in underforge.prop_nodes:
+			var e: Dictionary = pn["e"]
+			if e.has("name"):
+				var p: Vector3 = UnderforgeData.PASSAGE[2] if e["type"] == "passage" else e["pos"]
+				out.append({"pos": p})
+	elif selected == null:
+		var d: District = districts[district]
+		for b in d.buildings:
+			if (b as TownBuilding).accessible:
+				out.append({"pos": (b as TownBuilding).global_position})
+		if d.entrance:
+			out.append({"pos": d.entrance.global_position})
+	if under or selected != null or camrig.dist < 30.0:
+		var v := view_state()
+		for p in world.people:
+			if people.shown(p, v):
+				out.append({"pos": p.pos, "node": people.views[p.id]["root"]})
+	# left to right as seen now, so Q sweeps across the view
+	var cam := camrig.cam
+	out.sort_custom(func(a, b): return cam.unproject_position(a["pos"]).x < cam.unproject_position(b["pos"]).x)
+	return out
 
 
 func _click(at: Vector2) -> void:
@@ -522,9 +656,16 @@ func _process(delta: float) -> void:
 
 
 func _hover() -> void:
-	var mp := get_viewport().get_mouse_position()
+	if hud.menu_open:
+		return
+	var kb := DevSettings.keyboard_mode
+	var mp := camrig.aim_point() if kb else get_viewport().get_mouse_position()
 	var text := ""
-	if under:
+	# keyboard mode names the person F would pick, too
+	var p = people.person_at(camrig.cam, mp) if kb else null
+	if p != null and (camrig._d < 30.0 or selected != null or under):
+		text = p.name
+	elif under:
 		var e := underforge.prop_at_screen(camrig.cam, mp)
 		if not e.is_empty():
 			text = e["name"] + ("  — back up to the pond" if e["type"] == "passage" else "")

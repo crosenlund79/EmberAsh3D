@@ -206,6 +206,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 				vsim.paused = wsim.paused
 			KEY_F12:
 				screenshot("user://ashford_%d.png" % Time.get_ticks_msec())
+			KEY_F:
+				# keyboard test mode: the primary action at the aim point
+				if DevSettings.keyboard_mode:
+					_click(camrig.aim_point())
+			KEY_TAB:
+				if DevSettings.keyboard_mode and get_viewport().gui_get_focus_owner() == null:
+					hud.focus_first()
 	elif ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_click((ev as InputEventMouseButton).position)
 
@@ -269,7 +276,7 @@ func _process(delta: float) -> void:
 	_hover_t -= delta
 	if _hover_t <= 0.0:
 		_hover_t = 0.12
-		var mp := get_viewport().get_mouse_position()
+		var mp := camrig.aim_point() if DevSettings.keyboard_mode else get_viewport().get_mouse_position()
 		var b := village.building_at_screen(camrig.cam, mp)
 		hud.show_hover(b.data["name"] if b and b != selected else "", mp)
 	_ctx_t -= delta

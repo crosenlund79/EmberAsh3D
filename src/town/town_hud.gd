@@ -11,12 +11,19 @@ extends Hud
 ##                back to the overview;
 ##   right edge   the floor selector, shown only for a building with floors;
 ##   bottom       the inner voice (text demo), the demo controls and help.
+##   centre       the pause / settings panel (Esc at the top level), which
+##                holds the keyboard-only test mode switch and its look
+##                sensitivity (DevSettings; a testing utility, not a game
+##                option).
 
 signal district_pressed(id: String)
 signal realm_pressed()
 signal form_pressed()
 signal floor_pressed(k: int)
 signal back_pressed()
+signal menu_pressed()
+signal menu_closed()
+signal keyboard_mode_toggled(on: bool)
 
 const PANEL_W := 330.0
 const MAP_CELL := Vector2(92, 64)
@@ -46,9 +53,20 @@ var form_btn: Button
 var realm_btn: Button
 var night_btn: Button
 var fade: ColorRect
+var settings_btn: Button
+var help_label: Label
+var nav_btns: Array = []        # take keyboard focus in keyboard test mode
+var _floors_key := ""
+var menu_layer: CanvasLayer
+var menu_open := false
+var menu_resume: Button
+var menu_kb: CheckButton
+var menu_sens: HSlider
+var menu_sens_label: Label
 
 
 func _ready() -> void:
+	DevSettings.ensure_loaded()
 	layer = 10
 	f_title = load(F + "grenze-gotisch-latin-800-normal.woff2")
 	f_heading = load(F + "im-fell-english-latin-400-normal.woff2")
@@ -87,6 +105,7 @@ func _ready() -> void:
 	fade.color = Color(0.01, 0.008, 0.012, 0.0)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(fade)
+	_menu()
 
 
 func _vignette() -> void:
@@ -132,7 +151,7 @@ func _dark_btn(text: String, col: Color) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.toggle_mode = true
-	b.focus_mode = Control.FOCUS_NONE
+	_nav(b)
 	var n := _sb(Color(col, 0.82), Color(Pal.GILT, 0.55), 1, 2, false)
 	n.set_content_margin_all(4)
 	var h := n.duplicate() as StyleBoxFlat
@@ -241,7 +260,7 @@ func _context() -> void:
 	v.add_child(person)
 	back_btn = Button.new()
 	back_btn.text = "Back to the overview   (Esc)"
-	back_btn.focus_mode = Control.FOCUS_NONE
+	_nav(back_btn)
 	back_btn.pressed.connect(func(): back_pressed.emit())
 	v.add_child(back_btn)
 	root.add_child(ctx)
@@ -300,27 +319,150 @@ func _controls() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	form_btn = Button.new()
-	form_btn.focus_mode = Control.FOCUS_NONE
+	_nav(form_btn)
 	form_btn.pressed.connect(func(): form_pressed.emit())
 	row.add_child(form_btn)
 	realm_btn = Button.new()
-	realm_btn.focus_mode = Control.FOCUS_NONE
+	_nav(realm_btn)
 	realm_btn.pressed.connect(func(): realm_pressed.emit())
 	row.add_child(realm_btn)
 	night_btn = Button.new()
-	night_btn.focus_mode = Control.FOCUS_NONE
+	_nav(night_btn)
 	night_btn.text = "Night  (N)"
 	night_btn.pressed.connect(func(): night_pressed.emit())
 	row.add_child(night_btn)
+	settings_btn = Button.new()
+	_nav(settings_btn)
+	settings_btn.text = "Settings  (Esc)"
+	settings_btn.pressed.connect(func(): menu_pressed.emit())
+	row.add_child(settings_btn)
 	box.add_child(row)
 	help = PanelContainer.new()
 	var sb := _sb(Color(Pal.DARK_PANEL, 0.72), Color(Pal.GILT, 0.5), 1, 3, false)
 	sb.set_content_margin_all(10)
 	help.add_theme_stylebox_override("panel", sb)
-	var l := _label("Click a building   enter (if it opens)     Esc   back      1-4 / map   districts\nPage Up / Down   floors      Wheel / Z X   zoom      Right-drag / Q E   turn\nMiddle-drag / W A S D   pan      F  transform      G  go below / above      H  hide UI", f_body, 15, Pal.PARCH)
-	help.add_child(l)
+	help_label = _label(_help_text(), f_body, 15, Pal.PARCH)
+	help.add_child(help_label)
 	box.add_child(help)
 	root.add_child(box)
+
+
+func _help_text() -> String:
+	if DevSettings.keyboard_mode:
+		return "Keyboard test mode   Arrows  look      W A S D  pan      Z X  zoom      1-4  districts\nF  act on what is aimed at      Q / Shift+Q  next / previous target      B  transform\nTab / Shift+Tab  interface   Enter  press   Esc  back · pause & settings   G  below   H  hide UI"
+	return "Click a building   enter (if it opens)     Esc   back · settings      1-4 / map   districts\nPage Up / Down   floors      Wheel / Z X   zoom      Right-drag / Q E   turn\nMiddle-drag / W A S D   pan      F  transform      G  go below / above      H  hide UI"
+
+
+# --- keyboard test mode and settings --------------------------------------------------
+
+func _fm() -> Control.FocusMode:
+	return Control.FOCUS_ALL if DevSettings.keyboard_mode else Control.FOCUS_NONE
+
+
+func _nav(b: Button) -> void:
+	b.focus_mode = _fm()
+	nav_btns.append(b)
+
+
+func apply_keyboard_mode(on: bool) -> void:
+	super.apply_keyboard_mode(on)
+	var keep: Array = []
+	for b in nav_btns:
+		if is_instance_valid(b):
+			(b as Button).focus_mode = _fm()
+			keep.append(b)
+	nav_btns = keep
+	if help_label:
+		help_label.text = _help_text()
+
+
+## Tab with nothing focused: start at the first button on screen.
+func focus_first() -> void:
+	for b in nav_btns:
+		if is_instance_valid(b) and (b as Button).is_visible_in_tree() and (b as Button).focus_mode != Control.FOCUS_NONE:
+			(b as Button).grab_focus()
+			return
+
+
+func _menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 15
+	menu_layer.visible = false
+	add_child(menu_layer)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.008, 0.012, 0.55)
+	dim.theme = root.theme
+	menu_layer.add_child(dim)
+	var p := PanelContainer.new()
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(520, 0)
+	p.position = Vector2(-260, -190)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var t := _label("Paused", f_heading, 32)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	v.add_child(_label("Settings", f_sc, 16, Pal.RUBRIC))
+	v.add_child(_rule())
+	menu_kb = CheckButton.new()
+	menu_kb.text = "Keyboard-only test mode"
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		menu_kb.add_theme_color_override(c, Pal.INK)
+	menu_kb.add_theme_font_override("font", f_heading)
+	menu_kb.add_theme_font_size_override("font_size", 19)
+	menu_kb.toggled.connect(func(on): keyboard_mode_toggled.emit(on))
+	v.add_child(menu_kb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_label("Keyboard look sensitivity", f_body, 17))
+	menu_sens = HSlider.new()
+	menu_sens.min_value = DevSettings.SENS_MIN
+	menu_sens.max_value = DevSettings.SENS_MAX
+	menu_sens.step = 0.05
+	menu_sens.custom_minimum_size = Vector2(150, 24)
+	menu_sens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_sens.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_sens.value_changed.connect(func(x):
+		DevSettings.set_look_sens(x)
+		menu_sens_label.text = "%.2f×" % DevSettings.look_sens)
+	row.add_child(menu_sens)
+	menu_sens_label = _label("", f_body_b, 17)
+	menu_sens_label.custom_minimum_size = Vector2(52, 0)
+	row.add_child(menu_sens_label)
+	v.add_child(row)
+	var note := _label("A development and playtesting utility for sessions without mouse capture. Arrows look, F acts on what is aimed at, Q picks the next target, Tab / Enter work the interface. Saved between sessions.", f_body_i, 15, Color("#4a3624"))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(480, 0)
+	v.add_child(note)
+	v.add_child(_rule())
+	menu_resume = Button.new()
+	menu_resume.text = "Resume  (Esc)"
+	menu_resume.pressed.connect(func(): menu_closed.emit())
+	v.add_child(menu_resume)
+	# the menu's own controls always show focus: it is reachable from the
+	# keyboard in either profile
+	for c in [menu_kb, menu_sens, menu_resume]:
+		(c as Control).focus_mode = Control.FOCUS_ALL
+		(c as Control).add_theme_stylebox_override("focus", _focus_box())
+	menu_kb.focus_neighbor_top = menu_kb.get_path_to(menu_resume)
+	menu_resume.focus_neighbor_bottom = menu_resume.get_path_to(menu_kb)
+	dim.add_child(p)
+
+
+func show_menu(on: bool) -> void:
+	menu_open = on
+	menu_layer.visible = on
+	if on:
+		menu_kb.set_pressed_no_signal(DevSettings.keyboard_mode)
+		menu_sens.set_value_no_signal(DevSettings.look_sens)
+		menu_sens_label.text = "%.2f×" % DevSettings.look_sens
+		menu_resume.grab_focus()
+	else:
+		var f := get_viewport().gui_get_focus_owner()
+		if f and menu_layer.is_ancestor_of(f):
+			f.release_focus()
 
 
 # --- updates ----------------------------------------------------------------------
@@ -342,13 +484,23 @@ func set_nav(district: String, under: bool) -> void:
 
 
 func set_demo(form: String, under: bool, night: bool) -> void:
-	form_btn.text = ("Become the Necro-smith  (F)" if form == "human" else "Become Brannoc  (F)")
+	var fk := "B" if DevSettings.keyboard_mode else "F"
+	form_btn.text = ("Become the Necro-smith  (%s)" if form == "human" else "Become Brannoc  (%s)") % fk
 	realm_btn.text = ("Go below  (G)" if not under else "Go up to the smithy  (G)")
 	night_btn.text = "Day  (N)" if night else "Night  (N)"
 
 
 func show_floors(names: Array, current: int) -> void:
+	# rebuilt only on change: the context refresh calls this twice a second,
+	# and a rebuilt button would drop keyboard focus
+	var key := "%s|%d" % [",".join(names), current]
+	if key == _floors_key:
+		return
+	_floors_key = key
+	var f := get_viewport().gui_get_focus_owner()
+	var refocus := f != null and floor_btns.has(f)
 	for b in floor_btns:
+		nav_btns.erase(b)
 		(b as Node).queue_free()
 	floor_btns.clear()
 	floors_box.visible = names.size() > 1
@@ -365,6 +517,8 @@ func show_floors(names: Array, current: int) -> void:
 		var k := i
 		b.pressed.connect(func(): floor_pressed.emit(k))
 		floors_box.add_child(b)
+		if refocus and i == current:
+			b.grab_focus.call_deferred()
 		floor_btns.append(b)
 
 

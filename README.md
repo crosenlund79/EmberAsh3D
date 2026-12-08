@@ -50,7 +50,7 @@ Options (after `--`): `--district=market|lantern|ironhand|harbour`, `--select=<b
 |---|---|
 | Click a building | open it, if it is an establishment or an open residence (private houses stay closed) |
 | **Page Up / Page Down**, floor buttons | change floor in a multi-storey building |
-| **Esc** | step back: floor → building → district overview; from the Underforge, back to the surface |
+| **Esc** | step back: floor → building → district overview; from the Underforge, back to the surface. At the top level (camera at rest): pause and open the settings |
 | **1**–**4**, the map | travel to a district; panning past an edge also travels |
 | Click the thicket by the pond, **G** | go below to the Underforge, or back up |
 | **F** | change Brannoc's form (demo control, no rules) |
@@ -64,9 +64,12 @@ Options (after `--`): `--district=market|lantern|ironhand|harbour`, `--select=<b
 | **Space** | pause life |
 | **F12** | screenshot |
 
+**Keyboard-only test mode** (playtesting utility for sessions without mouse capture, e.g. a cloud PC in a browser). Switch it on in the Esc settings panel; it is saved. Arrows look (adjustable sensitivity), **F** acts on what is aimed at, **Q / Shift+Q** aim at the next / previous target, **B** transforms, **Tab / Shift+Tab / Enter** work the interface, **Esc** backs out or pauses. Full layout and conflict notes: [`docs/KEYBOARD_TEST_MODE.md`](docs/KEYBOARD_TEST_MODE.md).
+
 **Tools** (development only, not exported):
 
 ```
+godot --headless --path . -s tools/test_keyboard.gd
 tools/xrun.sh 1600x900 -s tools/capture_town.gd -- --out=screenshots/op003 --set=all
 tools/xrun.sh 1280x720 -s tools/bench_town.gd -- --out=docs/bench/op003_software.md
 godot --headless --path . -s tools/inventory_town.gd

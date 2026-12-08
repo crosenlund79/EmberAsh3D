@@ -42,6 +42,7 @@ var bg_status: Label
 
 
 func _ready() -> void:
+	DevSettings.ensure_loaded()
 	layer = 10
 	f_title = load(F + "grenze-gotisch-latin-800-normal.woff2")
 	f_heading = load(F + "im-fell-english-latin-400-normal.woff2")
@@ -98,7 +99,7 @@ func _theme() -> Theme:
 	t.set_stylebox("hover", "Button", bh)
 	t.set_stylebox("pressed", "Button", bp)
 	t.set_stylebox("hover_pressed", "Button", bp)
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	_set_focus_style(t, DevSettings.keyboard_mode)
 	t.set_color("font_color", "Button", Pal.INK)
 	t.set_color("font_hover_color", "Button", Pal.INK)
 	t.set_color("font_pressed_color", "Button", Pal.RUBRIC)
@@ -112,6 +113,44 @@ func _theme() -> Theme:
 	t.set_stylebox("background", "ProgressBar", pb)
 	t.set_stylebox("fill", "ProgressBar", pf)
 	return t
+
+
+## Keyboard-only test mode: a clear ember frame on the focused control; the
+## standard profile keeps focus invisible, as before.
+func _focus_box() -> StyleBox:
+	var f := StyleBoxFlat.new()
+	f.draw_center = false
+	f.border_color = Pal.EMBER_HOT
+	f.set_border_width_all(3)
+	f.set_corner_radius_all(3)
+	f.set_expand_margin_all(3)
+	return f
+
+
+func _set_focus_style(t: Theme, on: bool) -> void:
+	for cls in ["Button", "CheckButton", "HSlider"]:
+		t.set_stylebox("focus", cls, _focus_box() if on else StyleBoxEmpty.new())
+
+
+## Tab with nothing focused (keyboard test mode): the first button on screen.
+func focus_first() -> void:
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_front()
+		if n is BaseButton and (n as Control).is_visible_in_tree() and (n as Control).focus_mode != Control.FOCUS_NONE:
+			(n as Control).grab_focus()
+			return
+		stack.append_array(n.get_children())
+
+
+## Called when the mode is switched at runtime (Operation 003's settings).
+func apply_keyboard_mode(on: bool) -> void:
+	if root and root.theme:
+		_set_focus_style(root.theme, on)
+	if not on and get_viewport():
+		var f := get_viewport().gui_get_focus_owner()
+		if f and root and root.is_ancestor_of(f):
+			f.release_focus()
 
 
 func _label(text: String, font: Font, size: int, col := Pal.INK) -> Label:
