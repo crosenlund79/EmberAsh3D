@@ -1,0 +1,44 @@
+{
+  "buildings": 8,
+  "house_tris": {
+    "interior_tris": 0,
+    "open_ms": 0,
+    "roof_tris_far": 94452,
+    "roof_tris_near": 243956,
+    "shell_tris_far": 80820,
+    "shell_tris_near": 192860
+  },
+  "open_ms_smithy": 4674,
+  "open_ms_tavern": 4139,
+  "people": 22,
+  "people_build_ms": 3134,
+  "people_view_ms_per_frame": 0.0444,
+  "scenario": "village",
+  "sim_village_ms_per_tick": 0.176091666666667,
+  "sim_workshop_ms_per_tick": 0.132191666666667,
+  "t_ready_ms": 62727,
+  "t_start": 1217,
+  "village": {
+    "build_ms": 59286,
+    "jobs": 180,
+    "prop_tris_far": 225522,
+    "prop_tris_near": 1834544,
+    "terrain_tris": 142768
+  },
+  "voxbake": {
+    "build_ms": 48932,
+    "built": 816,
+    "disk_hits": 0,
+    "jobs": 931,
+    "load_ms": 384,
+    "mem_hits": 101
+  },
+  "voxbake_after_open": {
+    "build_ms": 57720,
+    "built": 837,
+    "disk_hits": 0,
+    "jobs": 954,
+    "load_ms": 402,
+    "mem_hits": 103
+  }
+}

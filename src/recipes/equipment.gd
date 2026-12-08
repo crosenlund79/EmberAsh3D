@@ -187,7 +187,82 @@ static func item_parts(id: String) -> Array:
 			o.append(P.box(Vector3(0.07, 0.1, 0.03), Vector3(0, 0.5, 0.0), "wood_dark", "#4a3020", Vector3(-25, 0, 0), 0.006))
 		"cloak":
 			pass
+	_ench_parts(o, id, it)
 	return o
+
+
+# --- enchantment (Pilot 002) ----------------------------------------------------------
+
+## Element -> glowing voxel material and colour, plus the aura colours used by
+## the Aura effect. Glow voxels are part of the item's mesh, so an enchanted
+## item stays recognisable even where particle auras are culled.
+const ENCH := {
+	"fire": {"mat": "glow", "col": "#ff7a28", "light": Color(1.0, 0.48, 0.18)},
+	"frost": {"mat": "rune", "col": "#a8dcff", "light": Color(0.55, 0.78, 1.0)},
+	"lightning": {"mat": "rune", "col": "#d8e4ff", "light": Color(0.7, 0.8, 1.0)},
+	"poison": {"mat": "rune", "col": "#8cc43c", "light": Color(0.5, 0.85, 0.25)},
+	"holy": {"mat": "rune", "col": "#ffd884", "light": Color(1.0, 0.85, 0.5)},
+	"cursed": {"mat": "rune", "col": "#8e4ad0", "light": Color(0.5, 0.2, 0.75)},
+	"arcane": {"mat": "rune", "col": "#7c9cff", "light": Color(0.45, 0.55, 1.0)},
+}
+
+
+static func ench(id: String) -> String:
+	return info(id).get("ench", "")
+
+
+## Where the enchanted "business end" of an item lies in the item frame:
+## [y0, y1, radius] along +Y.
+static func ench_span(id: String) -> Array:
+	var it := info(id)
+	match it.get("kind", ""):
+		"longsword", "runeblade", "emberblade":
+			return [0.14, 0.9, 0.04]
+		"shortsword":
+			return [0.14, 0.64, 0.035]
+		"greatsword":
+			return [0.24, 1.26, 0.05]
+		"dagger":
+			return [0.07, 0.31, 0.03]
+		"hand_axe":
+			return [0.28, 0.4, 0.1]
+		"battle_axe":
+			return [0.52, 0.72, 0.14]
+		"great_axe":
+			return [0.78, 0.98, 0.18]
+		"mace":
+			return [0.38, 0.54, 0.07]
+		"warhammer":
+			return [0.6, 0.76, 0.08]
+		"staff":
+			return [0.7, 0.9, 0.06]
+		"spear":
+			return [1.04, 1.36, 0.04]
+	return [0.0, 0.4, 0.06]
+
+
+static func _ench_parts(o: Array, id: String, it: Dictionary) -> void:
+	var e: String = it.get("ench", "")
+	if e == "" or not ENCH.has(e):
+		return
+	var m: String = ENCH[e]["mat"]
+	var c: String = ENCH[e]["col"]
+	var span := ench_span(id)
+	var y0: float = span[0]
+	var y1: float = span[1]
+	match it["kind"]:
+		"longsword", "shortsword", "greatsword", "dagger", "spear":
+			o.append(P.box(Vector3(0.01, (y1 - y0) * 0.72, 0.016), Vector3(0, y0 + (y1 - y0) * 0.4, 0), m, c, Vector3.ZERO, 0.002))
+		"hand_axe", "battle_axe", "great_axe":
+			var s: float = {"hand_axe": 0.75, "battle_axe": 1.0, "great_axe": 1.45}[it["kind"]]
+			var top := (y0 + y1) * 0.5
+			o.append(P.box(Vector3(0.014, 0.16 * s, 0.028 * sqrt(s)), Vector3(0.158 * s, top, 0), m, c, Vector3.ZERO, 0.002))
+		"mace":
+			o.append(P.torus(0.052, 0.009, Vector3(0, 0.46, 0), m, c))
+		"warhammer":
+			o.append(P.box(Vector3(0.076, 0.016, 0.116), Vector3(0, 0.69, 0.03), m, c, Vector3.ZERO, 0.002))
+		"staff":
+			o.append(P.sph(0.046, Vector3(0, 0.8, 0), m, c))
 
 
 # --- worn on a body ------------------------------------------------------------------

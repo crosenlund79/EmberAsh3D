@@ -49,6 +49,13 @@ const MATERIALS := {
 	"water": {"col": "#2a3a3a", "rough": 0.05, "metal": 0.0, "pat": 11, "vox": 4, "jit": 0.02},
 	"rune": {"col": "#6ab8ff", "rough": 1.0, "metal": 0.0, "pat": 8, "vox": 6, "jit": 0.05},
 	"lamp": {"col": "#ffb45a", "rough": 1.0, "metal": 0.0, "pat": 8, "vox": 5, "jit": 0.05},
+	# Pilot 002 (village)
+	"window": {"col": "#e8a24e", "rough": 1.0, "metal": 0.0, "pat": 8, "vox": 5, "jit": 0.08},
+	"thatch": {"col": "#7a6844", "rough": 1.0, "metal": 0.0, "pat": 7, "vox": 1, "jit": 0.09},
+	"slate": {"col": "#4c4a4e", "rough": 0.85, "metal": 0.0, "pat": 2, "vox": 1, "jit": 0.08},
+	"shingle": {"col": "#5e4c3c", "rough": 0.9, "metal": 0.0, "pat": 1, "vox": 1, "jit": 0.08},
+	"leaf": {"col": "#465630", "rough": 1.0, "metal": 0.0, "pat": 10, "vox": 1, "jit": 0.14},
+	"bark": {"col": "#4a3a2c", "rough": 1.0, "metal": 0.0, "pat": 1, "vox": 1, "jit": 0.1},
 }
 
 ## Item material tints (crafting.json materials of Ember & Ash).

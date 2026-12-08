@@ -171,8 +171,11 @@ static func cobbles() -> Array:
 static func wall(params: Dictionary) -> Array:
 	var o := []
 	var L: float = params.get("len", 8.0)
-	var H := 3.4
+	var H: float = params.get("h", 3.4)
 	var T := 0.36
+	var plaster: String = params.get("plaster", "#d6c8aa")
+	var timber: String = params.get("timber", "#4a3222")
+	var glass_mat := "window" if params.get("lit", false) else "glass"
 	var windows: Array = params.get("windows", [])
 	var door = params.get("door", null)
 	var holes := []
@@ -208,7 +211,7 @@ static func wall(params: Dictionary) -> Array:
 	for px in posts:
 		var pr := Rect2(px - 0.08, 1.2, 0.16, H - 1.36)
 		if not _hits(pr, holes):
-			o.append(P.box(Vector3(0.16, H - 1.36, T + 0.03), Vector3(px, 1.2 + (H - 1.36) * 0.5, 0.0), "wood_dark", _tone("#4a3222", 0.08), Vector3.ZERO, 0.012))
+			o.append(P.box(Vector3(0.16, H - 1.36, T + 0.03), Vector3(px, 1.2 + (H - 1.36) * 0.5, 0.0), "wood_dark", _tone(timber, 0.08), Vector3.ZERO, 0.012))
 	# plaster panels between posts, with braces in some
 	for i in posts.size() - 1:
 		var a: float = posts[i] + 0.08
@@ -219,13 +222,13 @@ static func wall(params: Dictionary) -> Array:
 			if panel.intersects(h):
 				cut = true
 		if cut:
-			_wall_span(o, panel, holes, "plaster", "#d6c8aa", T - 0.04, 0.0)
+			_wall_span(o, panel, holes, "plaster", plaster, T - 0.04, 0.0)
 		else:
-			o.append(P.box(Vector3(b - a, H - 1.36, T - 0.04), Vector3((a + b) * 0.5, 1.2 + (H - 1.36) * 0.5, 0), "plaster", _tone("#d6c8aa", 0.05), Vector3.ZERO, 0.004))
+			o.append(P.box(Vector3(b - a, H - 1.36, T - 0.04), Vector3((a + b) * 0.5, 1.2 + (H - 1.36) * 0.5, 0), "plaster", _tone(plaster, 0.05), Vector3.ZERO, 0.004))
 			if rng.randf() < 0.6:
 				var ang := rad_to_deg(atan2(H - 1.36, b - a)) * (1.0 if rng.randf() < 0.5 else -1.0)
 				var dl := Vector2(b - a, H - 1.36).length()
-				o.append(P.box(Vector3(dl - 0.1, 0.13, T + 0.02), Vector3((a + b) * 0.5, 1.2 + (H - 1.36) * 0.5, 0.0), "wood_dark", _tone("#4a3222", 0.08), Vector3(0, 0, ang), 0.01))
+				o.append(P.box(Vector3(dl - 0.1, 0.13, T + 0.02), Vector3((a + b) * 0.5, 1.2 + (H - 1.36) * 0.5, 0.0), "wood_dark", _tone(timber, 0.08), Vector3(0, 0, ang), 0.01))
 	# windows: frame, mullions, glass, sill
 	for wx in windows:
 		var cx: float = wx
@@ -237,7 +240,7 @@ static func wall(params: Dictionary) -> Array:
 			o.append(P.box(Vector3(0.1, 1.3, T + 0.04), Vector3(cx + sx * 0.65, r.get_center().y, 0), "wood_dark", fc, Vector3.ZERO, 0.01))
 		o.append(P.box(Vector3(0.05, 1.2, 0.06), Vector3(cx, r.get_center().y, 0.0), "wood_dark", fc, Vector3.ZERO, 0.006))
 		o.append(P.box(Vector3(1.2, 0.05, 0.06), Vector3(cx, r.get_center().y + 0.1, 0.0), "wood_dark", fc, Vector3.ZERO, 0.006))
-		o.append(P.box(Vector3(1.2, 1.2, 0.015), Vector3(cx, r.get_center().y, -0.02), "glass", "#a8c0b8", Vector3.ZERO, 0.0))
+		o.append(P.box(Vector3(1.2, 1.2, 0.015), Vector3(cx, r.get_center().y, -0.02), glass_mat, "#a8c0b8" if glass_mat == "glass" else "#e8a24e", Vector3.ZERO, 0.0))
 		# a pot of herbs on the sill
 		o.append(P.lathe([Vector2(0, 0), Vector2(0.06, 0), Vector2(0.08, 0.12), Vector2(0, 0.12)], Vector3(cx + 0.35, r.position.y, 0.14), "brick", "#9a5a40"))
 		for k in 5:
@@ -255,7 +258,7 @@ static func wall(params: Dictionary) -> Array:
 		for yy in [0.45, 1.75]:
 			leaf.append(P.box(Vector3(1.0, 0.07, 0.02), Vector3(0.55, yy, 0.035), "iron", null, Vector3.ZERO, 0.004))
 		leaf.append(P.torus(0.05, 0.01, Vector3(1.0, 1.1, 0.07), "iron", null, Vector3(90, 0, 0)))
-		o.append_array(P.moved(leaf, hinge, -100.0))
+		o.append_array(P.moved(leaf, hinge, -100.0 if params.get("door_open", true) else 0.0))
 	# chimney stack on the back wall
 	if params.has("chimney"):
 		var cx: float = params["chimney"]

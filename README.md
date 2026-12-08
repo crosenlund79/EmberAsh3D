@@ -1,4 +1,68 @@
-# Ember & Ash — The Art of Ash · Visual Exploration Pilot 001
+# Ember & Ash — visual pilots (EmberAsh3D)
+
+A standalone Godot 4.7 project for exploring how Ember & Ash could look in 3D. It holds two pilots in one executable:
+
+- **Pilot 002 — Voxel village (current default).** The village of Ashford as a voxel diorama. It shows zoom-dependent rendering, one opened building at a time with a roof and wall cutaway, a much darker night, magical item auras, a diorama-style interface, and a measured performance investigation. Write-up: [`docs/PILOT_002.md`](docs/PILOT_002.md). Stills: [`screenshots/pilot002/`](screenshots/pilot002/).
+- **Pilot 001 — The Art of Ash.** One workshop in two directions, stylized 3D and detailed voxel. Assessment: [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md). It concluded in favour of voxel, which Pilot 002 builds on.
+
+> These are visual and technical pilots, not a production migration. No Ember & Ash gameplay system is migrated. The people's "life" is a small presentation-only loop.
+
+## Pilot 002 — the village of Ashford
+
+**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+).
+
+The first start voxelises the village on all CPU cores and caches the meshes in the user folder, so later starts load them instead. Options (after `--`):
+
+- `--scenario=workshop|small|village|settlement|stress`
+- `--night`
+- `--select=smithy|tavern|…`
+- `--no-ui`
+- `--no-tilt`
+- `--cold`
+- `--pilot001`
+
+| Input | Action |
+|---|---|
+| Click a building | open it: the roof lifts, camera-side walls cut away, the interior is built and lit |
+| **Esc** | close it and return to the overview |
+| Wheel / **Z** **X** | zoom (zooming in on a building opens it; zooming out closes it) |
+| Right-drag / **Q** **E** | turn and tilt |
+| Middle-drag / **W** **A** **S** **D** | pan |
+| Click a person | name, role and kit, with enchantments shown |
+| **N** | day ↔ night |
+| **T** | tilt-shift |
+| **H** | hide the interface |
+| **R** | reset |
+| **Space** | pause life |
+| **F12** | screenshot |
+
+**What is implemented, partial or only proposed** is tabulated at the top of [`docs/PILOT_002.md`](docs/PILOT_002.md). The same document explains:
+
+- zoom-dependent rendering and how its thresholds were measured;
+- building selection and the interior rules;
+- overview mode;
+- magic effects;
+- night lighting;
+- the diorama approach;
+- performance findings;
+- known limitations;
+- the recommended next step.
+
+**New code:**
+
+- `src/village/` (village, buildings, people, lighting, HUD, main);
+- `src/voxel/vox_bake.gd` (threaded, cached baking);
+- `src/recipes/buildings.gd` and `src/recipes/village_props.gd`;
+- the enchantment additions in `src/recipes/equipment.gd`.
+
+**Tools** (development only, not exported):
+
+```
+tools/xrun.sh 1280x720 -s tools/capture_village.gd -- --out=screenshots/pilot002
+tools/xrun.sh 1280x720 -s tools/bench_village.gd -- --scenario=village --no-tilt --no-ui --out=docs/bench --toggles --lodtest
+```
+
+## Pilot 001 — The Art of Ash: one workshop, two directions
 
 A standalone Godot 4.7 project that renders **one blacksmith's workshop in two
 visual directions** inside a single executable:
@@ -19,10 +83,9 @@ The comparative assessment is in [`docs/ASSESSMENT.md`](docs/ASSESSMENT.md).
 Screenshots are in [`screenshots/`](screenshots/), and asset licensing is in
 [`docs/ASSET_LICENSING.md`](docs/ASSET_LICENSING.md).
 
-## Running
+### Running
 
-- **Windows:** unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip)
-  (38 MB, a single self-contained exe) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a
+- **Windows:** run `EmberAsh3D_ArtOfAsh.exe -- --pilot001` from the Pilot 002 build below. It needs a
   Vulkan-capable GPU (Forward+ renderer).
 - **Editor (any OS):** open the folder in Godot **4.7.x** and press F5.
 - Command-line options (after `--`): `--style=vox`, `--night`, `--no-ui`, `--no-tilt`.
@@ -31,7 +94,7 @@ Direction A appears after about 1–2 s of building. Direction B builds
 in the background, with progress shown at the bottom of the screen. Both then stay in memory,
 so switching is instant.
 
-## Controls
+### Controls
 
 | Input | Action |
 |---|---|
@@ -50,7 +113,7 @@ so switching is instant.
 | **H** | hide the interface |
 | **F12** | screenshot (saved to `user://`) |
 
-## Project structure
+### Project structure
 
 ```
 project.godot            Forward+, shadow atlases, shader globals (forge_heat, lamp_glow)
@@ -86,7 +149,7 @@ tools/                   development-only scripts, excluded from the export
   primitive_test.gd      renders every part type in both builders
 ```
 
-## How the assets are generated
+### How the assets are generated
 
 No meshes, textures or models are imported. Every visible object is a **recipe**:
 a GDScript function that returns a list of shape parts (`P.box`, `P.lathe`,
@@ -123,7 +186,7 @@ Exporting the Windows build:
 godot --headless --export-release "Windows Desktop" build/windows/EmberAsh3D_ArtOfAsh.exe
 ```
 
-## Reference repositories
+### Reference repositories
 
 DNDBlacksmith (Ember & Ash), VoxelRacing, SirensWentQuiet, SirenVoxelLibrary and
 HorrorHospital were consulted **read-only** as technical references. What was

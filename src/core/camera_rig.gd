@@ -18,6 +18,11 @@ var _d := 0.0
 var _drag_rot := false
 var _drag_pan := false
 var follow: Node3D = null
+## Pilot 002: limits are per scene (the village needs a far overview).
+var min_d := 2.2
+var max_d := 26.0
+var bounds := Rect2(-7.0, -6.0, 14.0, 13.0)
+var far_clip := 120.0
 
 const DEFAULT := {"focus": Vector3(0.0, 0.6, 0.0), "yaw": 32.0, "pitch": 48.0, "dist": 13.5}
 
@@ -57,9 +62,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			dist = clampf(dist * 0.9, 2.2, 26.0)
+			dist = clampf(dist * 0.9, min_d, max_d)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			dist = clampf(dist * 1.1, 2.2, 26.0)
+			dist = clampf(dist * 1.1, min_d, max_d)
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_drag_rot = mb.pressed
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
@@ -78,8 +83,8 @@ func _pan(v: Vector2) -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	focus += right * v.x - fwd * v.y
-	focus.x = clampf(focus.x, -7.0, 7.0)
-	focus.z = clampf(focus.z, -6.0, 7.0)
+	focus.x = clampf(focus.x, bounds.position.x, bounds.end.x)
+	focus.z = clampf(focus.z, bounds.position.y, bounds.end.y)
 
 
 func _process(delta: float) -> void:
@@ -100,9 +105,9 @@ func _process(delta: float) -> void:
 	if pv != Vector2.ZERO:
 		_pan(pv * dist * 0.5 * delta)
 	if Input.is_key_pressed(KEY_Z):
-		dist = clampf(dist * (1.0 - delta), 2.2, 26.0)
+		dist = clampf(dist * (1.0 - delta), min_d, max_d)
 	if Input.is_key_pressed(KEY_X):
-		dist = clampf(dist * (1.0 + delta), 2.2, 26.0)
+		dist = clampf(dist * (1.0 + delta), min_d, max_d)
 	if follow != null and is_instance_valid(follow):
 		focus = follow.global_position + Vector3(0, 1.0, 0)
 	var s := 1.0 - exp(-delta * 7.0)
@@ -115,6 +120,7 @@ func _process(delta: float) -> void:
 
 func _update_cam() -> void:
 	var off := Vector3(sin(_y) * cos(_p), sin(_p), cos(_y) * cos(_p)) * _d
+	cam.far = far_clip
 	cam.global_position = _f + off
 	cam.look_at(_f, Vector3.UP)
 

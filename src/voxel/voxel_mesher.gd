@@ -34,9 +34,23 @@ static func _corners() -> Array:
 
 
 static func build_mesh(g: VoxelGrid, material: Material) -> ArrayMesh:
+	return mesh_from_arrays(build_arrays(g), material)
+
+
+static func mesh_from_arrays(arrays: Array, material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	if g == null:
+	if arrays.is_empty():
 		return mesh
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if material != null:
+		mesh.surface_set_material(0, material)
+	return mesh
+
+
+## Pure data (no engine objects), so it can run on a worker thread.
+static func build_arrays(g: VoxelGrid) -> Array:
+	if g == null:
+		return []
 	var mat := g.mat
 	var col := g.col
 	var sx := g.sx
@@ -121,7 +135,7 @@ static func build_mesh(g: VoxelGrid, material: Material) -> ArrayMesh:
 						inds.append_array([nverts, nverts + 3, nverts + 1, nverts + 1, nverts + 3, nverts + 2])
 					nverts += 4
 	if nverts == 0:
-		return mesh
+		return []
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -130,6 +144,4 @@ static func build_mesh(g: VoxelGrid, material: Material) -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_INDEX] = inds
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, material)
-	return mesh
+	return arrays

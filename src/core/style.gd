@@ -34,7 +34,7 @@ func mesh(parts: Array, vs: float, key := "") -> Mesh:
 		return _cache[key]
 	var m: Mesh
 	if is_voxel():
-		m = VoxelMesher.build_mesh(Voxelizer.build(parts, vs), _vox_mat())
+		m = VoxBake.mesh_now(parts, vs)   # Pilot 002: memory + disk cache
 	else:
 		m = Mesh3DBuilder.build(parts)
 	if key != "":

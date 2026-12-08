@@ -1,0 +1,497 @@
+{
+  "buildings": 8,
+  "house_tris": {
+    "interior_tris": 0,
+    "open_ms": 0,
+    "roof_tris_far": 94452,
+    "roof_tris_near": 243956,
+    "shell_tris_far": 80820,
+    "shell_tris_near": 192860
+  },
+  "lodtest": {
+    "buildings": [
+      {
+        "changed_px_pct": 29.8773871527778,
+        "dist": 10.0,
+        "mean_diff": 0.045441089948711,
+        "prims_coarse": 4115560,
+        "prims_fine": 4476180
+      },
+      {
+        "changed_px_pct": 19.9251302083333,
+        "dist": 15.0,
+        "mean_diff": 0.0275384213870733,
+        "prims_coarse": 4714912,
+        "prims_fine": 5439040
+      },
+      {
+        "changed_px_pct": 21.3177083333333,
+        "dist": 20.0,
+        "mean_diff": 0.0266152684163943,
+        "prims_coarse": 4865764,
+        "prims_fine": 5678084
+      },
+      {
+        "changed_px_pct": 19.1875,
+        "dist": 25.0,
+        "mean_diff": 0.0240407432938453,
+        "prims_coarse": 5133520,
+        "prims_fine": 6043532
+      },
+      {
+        "changed_px_pct": 16.4333767361111,
+        "dist": 30.0,
+        "mean_diff": 0.0211955734840232,
+        "prims_coarse": 5070948,
+        "prims_fine": 5980960
+      },
+      {
+        "changed_px_pct": 10.1099175347222,
+        "dist": 40.0,
+        "mean_diff": 0.0133788722086057,
+        "prims_coarse": 4605296,
+        "prims_fine": 5515308
+      },
+      {
+        "changed_px_pct": 4.82313368055556,
+        "dist": 55.0,
+        "mean_diff": 0.00734237841548657,
+        "prims_coarse": 5268584,
+        "prims_fine": 6754388
+      },
+      {
+        "changed_px_pct": 2.56716579861111,
+        "dist": 75.0,
+        "mean_diff": 0.00417091333061002,
+        "prims_coarse": 5480524,
+        "prims_fine": 6966328
+      }
+    ],
+    "people": [
+      {
+        "changed_px_pct": 2.32085503472222,
+        "dist": 10.0,
+        "mean_diff": 0.00536423866421569,
+        "prims_coarse": 3954220,
+        "prims_fine": 4292628
+      },
+      {
+        "changed_px_pct": 1.10720486111111,
+        "dist": 15.0,
+        "mean_diff": 0.00235364186183733,
+        "prims_coarse": 4886796,
+        "prims_fine": 5367768
+      },
+      {
+        "changed_px_pct": 0.702907986111111,
+        "dist": 20.0,
+        "mean_diff": 0.00153355063090051,
+        "prims_coarse": 5410272,
+        "prims_fine": 5891120
+      },
+      {
+        "changed_px_pct": 0.4619140625,
+        "dist": 25.0,
+        "mean_diff": 0.00114365326570443,
+        "prims_coarse": 5357668,
+        "prims_fine": 5838516
+      },
+      {
+        "changed_px_pct": 0.319227430555556,
+        "dist": 30.0,
+        "mean_diff": 0.000972244916485113,
+        "prims_coarse": 4989798,
+        "prims_fine": 5470646
+      },
+      {
+        "changed_px_pct": 0.209309895833333,
+        "dist": 40.0,
+        "mean_diff": 0.000820613198983297,
+        "prims_coarse": 4216926,
+        "prims_fine": 4697774
+      }
+    ],
+    "props": [
+      {
+        "changed_px_pct": 9.04307725694444,
+        "dist": 10.0,
+        "mean_diff": 0.020282007421024,
+        "prims_coarse": 4257906,
+        "prims_fine": 4686904
+      },
+      {
+        "changed_px_pct": 5.61990017361111,
+        "dist": 15.0,
+        "mean_diff": 0.0107290390114379,
+        "prims_coarse": 4884642,
+        "prims_fine": 5477984
+      },
+      {
+        "changed_px_pct": 3.14084201388889,
+        "dist": 20.0,
+        "mean_diff": 0.00612349934186638,
+        "prims_coarse": 5825070,
+        "prims_fine": 6600416
+      },
+      {
+        "changed_px_pct": 1.89084201388889,
+        "dist": 25.0,
+        "mean_diff": 0.00381425596859114,
+        "prims_coarse": 5225734,
+        "prims_fine": 6302180
+      },
+      {
+        "changed_px_pct": 3.09483506944444,
+        "dist": 30.0,
+        "mean_diff": 0.00559697542211329,
+        "prims_coarse": 4857494,
+        "prims_fine": 6007208
+      },
+      {
+        "changed_px_pct": 4.240234375,
+        "dist": 40.0,
+        "mean_diff": 0.00713739390432099,
+        "prims_coarse": 4214870,
+        "prims_fine": 5805608
+      },
+      {
+        "changed_px_pct": 2.41569010416667,
+        "dist": 55.0,
+        "mean_diff": 0.00412777153685548,
+        "prims_coarse": 3868422,
+        "prims_fine": 5484344
+      },
+      {
+        "changed_px_pct": 1.03374565972222,
+        "dist": 75.0,
+        "mean_diff": 0.00203666683687364,
+        "prims_coarse": 3860782,
+        "prims_fine": 5480524
+      }
+    ]
+  },
+  "open_ms_smithy": 9,
+  "overview_day": {
+    "draw_calls": 181,
+    "frame_ms_median": 1876.477,
+    "frame_ms_min": 1768.537,
+    "objects": 190,
+    "people_hidden": 0,
+    "people_lod0": 0,
+    "people_lod1": 14,
+    "primitives": 3873918,
+    "render_cpu_ms": 0.612333330313365,
+    "render_gpu_ms": 1852.30383300781,
+    "static_mem_mb": 76.2942399978638,
+    "tier": "overview",
+    "video_mem_mb": 955.377151489258
+  },
+  "overview_night": {
+    "draw_calls": 181,
+    "frame_ms_median": 2221.271,
+    "frame_ms_min": 1913.599,
+    "objects": 190,
+    "people_hidden": 0,
+    "people_lod0": 0,
+    "people_lod1": 14,
+    "primitives": 3873918,
+    "render_cpu_ms": 0.741166667938232,
+    "render_gpu_ms": 2068.84000651042,
+    "static_mem_mb": 76.3008432388306,
+    "tier": "overview",
+    "video_mem_mb": 955.377151489258
+  },
+  "overview_night_full_res_shadows": {
+    "draw_calls": 245,
+    "frame_ms_median": 3184.772,
+    "frame_ms_min": 3095.763,
+    "objects": 258,
+    "people_hidden": 4,
+    "people_lod0": 0,
+    "people_lod1": 10,
+    "primitives": 7164322,
+    "render_cpu_ms": 0.878666653315226,
+    "render_gpu_ms": 3168.81066894531,
+    "static_mem_mb": 80.5674715042114,
+    "tier": "overview",
+    "video_mem_mb": 1154.27255249023
+  },
+  "overview_night_no_lod": {
+    "draw_calls": 736,
+    "frame_ms_median": 4405.182,
+    "frame_ms_min": 4265.767,
+    "objects": 747,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 7663712,
+    "render_cpu_ms": 1.85199998251597,
+    "render_gpu_ms": 4410.63777669271,
+    "static_mem_mb": 82.1557664871216,
+    "tier": "overview",
+    "video_mem_mb": 1154.24430847168
+  },
+  "overview_night_ref": {
+    "draw_calls": 181,
+    "frame_ms_median": 1940.715,
+    "frame_ms_min": 1825.433,
+    "objects": 190,
+    "people_hidden": 0,
+    "people_lod0": 0,
+    "people_lod1": 14,
+    "primitives": 3873918,
+    "render_cpu_ms": 0.693666663408279,
+    "render_gpu_ms": 1902.73500569661,
+    "static_mem_mb": 80.2765626907349,
+    "tier": "overview",
+    "video_mem_mb": 1154.21022033691
+  },
+  "overview_night_shadow_proxy": {
+    "draw_calls": 234,
+    "frame_ms_median": 3128.885,
+    "frame_ms_min": 2925.628,
+    "objects": 245,
+    "people_hidden": 4,
+    "people_lod0": 0,
+    "people_lod1": 10,
+    "primitives": 5530028,
+    "render_cpu_ms": 1.05266668001811,
+    "render_gpu_ms": 3071.68432617188,
+    "static_mem_mb": 80.6281824111938,
+    "tier": "overview",
+    "video_mem_mb": 1154.90713500977
+  },
+  "people": 22,
+  "people_build_ms": 178,
+  "people_view_ms_per_frame": 0.03955,
+  "scenario": "village",
+  "selected_night_all_shadows_cube": {
+    "draw_calls": 1634,
+    "frame_ms_median": 4077.032,
+    "frame_ms_min": 3986.826,
+    "objects": 1641,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 28801298,
+    "render_cpu_ms": 2.71066664743423,
+    "render_gpu_ms": 4068.93640136719,
+    "static_mem_mb": 82.572564125061,
+    "tier": "building",
+    "video_mem_mb": 1154.33172607422
+  },
+  "selected_night_policy": {
+    "draw_calls": 859,
+    "frame_ms_median": 2865.812,
+    "frame_ms_min": 2714.782,
+    "objects": 869,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 9913498,
+    "render_cpu_ms": 2.47483336257935,
+    "render_gpu_ms": 2825.16780598958,
+    "static_mem_mb": 82.4688196182251,
+    "tier": "building",
+    "video_mem_mb": 1154.32641601562
+  },
+  "selected_smithy_day": {
+    "draw_calls": 832,
+    "frame_ms_median": 2672.195,
+    "frame_ms_min": 2537.667,
+    "objects": 841,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 9929572,
+    "render_cpu_ms": 2.05649998839696,
+    "render_gpu_ms": 2651.37764485677,
+    "static_mem_mb": 81.2619333267212,
+    "tier": "building",
+    "video_mem_mb": 1126.07077026367
+  },
+  "selected_smithy_night": {
+    "draw_calls": 816,
+    "frame_ms_median": 2827.95,
+    "frame_ms_min": 2712.846,
+    "objects": 826,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 9844450,
+    "render_cpu_ms": 2.68583334255218,
+    "render_gpu_ms": 2795.73107910156,
+    "static_mem_mb": 81.670147895813,
+    "tier": "building",
+    "video_mem_mb": 1126.05093383789
+  },
+  "sim_village_ms_per_tick": 0.175816666666667,
+  "sim_workshop_ms_per_tick": 0.11105,
+  "street_day": {
+    "draw_calls": 686,
+    "frame_ms_median": 2303.65,
+    "frame_ms_min": 2218.459,
+    "objects": 698,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 5836182,
+    "render_cpu_ms": 1.54783333516121,
+    "render_gpu_ms": 2255.79768880208,
+    "static_mem_mb": 79.888035774231,
+    "tier": "street",
+    "video_mem_mb": 955.442138671875
+  },
+  "street_night": {
+    "draw_calls": 686,
+    "frame_ms_median": 2268.017,
+    "frame_ms_min": 2231.807,
+    "objects": 698,
+    "people_hidden": 0,
+    "people_lod0": 14,
+    "people_lod1": 0,
+    "primitives": 5736258,
+    "render_cpu_ms": 1.56533332602183,
+    "render_gpu_ms": 2266.32165527344,
+    "static_mem_mb": 79.8835191726685,
+    "tier": "street",
+    "video_mem_mb": 955.442138671875
+  },
+  "street_night_full_res_shadows": {
+    "draw_calls": 556,
+    "frame_ms_median": 2603.144,
+    "frame_ms_min": 2461.513,
+    "objects": 570,
+    "people_hidden": 3,
+    "people_lod0": 11,
+    "people_lod1": 0,
+    "primitives": 7609022,
+    "render_cpu_ms": 1.48500000055631,
+    "render_gpu_ms": 2519.05631510417,
+    "static_mem_mb": 81.7942209243774,
+    "tier": "street",
+    "video_mem_mb": 1154.29847717285
+  },
+  "street_night_no_aura_particles": {
+    "draw_calls": 394,
+    "frame_ms_median": 2301.782,
+    "frame_ms_min": 2224.842,
+    "objects": 402,
+    "people_hidden": 4,
+    "people_lod0": 7,
+    "people_lod1": 3,
+    "primitives": 5782392,
+    "render_cpu_ms": 1.31016668661435,
+    "render_gpu_ms": 2292.46236165365,
+    "static_mem_mb": 81.4069375991821,
+    "tier": "street",
+    "video_mem_mb": 1154.90713500977
+  },
+  "street_night_no_lod": {
+    "draw_calls": 632,
+    "frame_ms_median": 2600.938,
+    "frame_ms_min": 2485.804,
+    "objects": 640,
+    "people_hidden": 1,
+    "people_lod0": 13,
+    "people_lod1": 0,
+    "primitives": 6150898,
+    "render_cpu_ms": 1.58933335169156,
+    "render_gpu_ms": 2572.84704589844,
+    "static_mem_mb": 82.1039934158325,
+    "tier": "street",
+    "video_mem_mb": 1154.33135986328
+  },
+  "street_night_no_point_lights": {
+    "draw_calls": 634,
+    "frame_ms_median": 2459.769,
+    "frame_ms_min": 2385.03,
+    "objects": 647,
+    "people_hidden": 2,
+    "people_lod0": 12,
+    "people_lod1": 0,
+    "primitives": 6036000,
+    "render_cpu_ms": 1.91966667922338,
+    "render_gpu_ms": 2495.36983235677,
+    "static_mem_mb": 81.8661890029907,
+    "tier": "street",
+    "video_mem_mb": 1154.29847717285
+  },
+  "street_night_no_ssao": {
+    "draw_calls": 572,
+    "frame_ms_median": 2237.254,
+    "frame_ms_min": 2064.592,
+    "objects": 585,
+    "people_hidden": 2,
+    "people_lod0": 11,
+    "people_lod1": 1,
+    "primitives": 5965080,
+    "render_cpu_ms": 1.64249998728434,
+    "render_gpu_ms": 2191.79030354818,
+    "static_mem_mb": 81.78209400177,
+    "tier": "street",
+    "video_mem_mb": 1154.29847717285
+  },
+  "street_night_no_sun_shadow": {
+    "draw_calls": 277,
+    "frame_ms_median": 2117.97,
+    "frame_ms_min": 1989.432,
+    "objects": 287,
+    "people_hidden": 3,
+    "people_lod0": 11,
+    "people_lod1": 0,
+    "primitives": 3343366,
+    "render_cpu_ms": 1.30833334294955,
+    "render_gpu_ms": 2049.6044921875,
+    "static_mem_mb": 81.7899751663208,
+    "tier": "street",
+    "video_mem_mb": 1154.29847717285
+  },
+  "street_night_no_volfog": {
+    "draw_calls": 634,
+    "frame_ms_median": 2342.739,
+    "frame_ms_min": 2280.299,
+    "objects": 647,
+    "people_hidden": 2,
+    "people_lod0": 12,
+    "people_lod1": 0,
+    "primitives": 6036000,
+    "render_cpu_ms": 1.77366668279966,
+    "render_gpu_ms": 2351.00016276042,
+    "static_mem_mb": 81.8278589248657,
+    "tier": "street",
+    "video_mem_mb": 1122.23597717285
+  },
+  "street_night_ref": {
+    "draw_calls": 634,
+    "frame_ms_median": 2525.915,
+    "frame_ms_min": 2372.7,
+    "objects": 647,
+    "people_hidden": 1,
+    "people_lod0": 12,
+    "people_lod1": 1,
+    "primitives": 6038664,
+    "render_cpu_ms": 1.43200000230471,
+    "render_gpu_ms": 2447.04654947917,
+    "static_mem_mb": 81.8648881912231,
+    "tier": "street",
+    "video_mem_mb": 1154.29847717285
+  },
+  "t_ready_ms": 20525,
+  "t_start": 1143,
+  "village": {
+    "build_ms": 20086,
+    "jobs": 180,
+    "prop_tris_far": 225522,
+    "prop_tris_near": 1834544,
+    "terrain_tris": 142768
+  },
+  "voxbake": {
+    "build_ms": 6082,
+    "built": 24,
+    "disk_hits": 667,
+    "jobs": 704,
+    "load_ms": 1849,
+    "mem_hits": 13
+  }
+}

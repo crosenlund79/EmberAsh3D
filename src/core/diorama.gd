@@ -20,6 +20,15 @@ var spark_i := 0
 var built := false
 var cut_dir := Vector3.ZERO
 var stats := {"parts": 0, "build_ms": 0}
+## Pilot 002: the workshop inside a village building. The village supplies the
+## walls, floor slab and roof; interior props and effects go under
+## `interior` (shown only while the smithy is selected), street props and the
+## chimney smoke under `exterior` (always shown).
+var village_mode := false
+var smoke_y := 5.0
+var interior: Node3D = self
+var exterior: Node3D = self
+const VILLAGE_SKIP := ["base_slab", "cobbles", "grass_tufts", "wall"]
 
 
 func setup(s: Style, simulation: Sim) -> void:
@@ -31,6 +40,14 @@ func setup(s: Style, simulation: Sim) -> void:
 func build() -> void:
 	var t0 := Time.get_ticks_msec()
 	var layout := DemoData.layout()
+	if village_mode:
+		interior = Node3D.new()
+		interior.name = "Interior"
+		add_child(interior)
+		exterior = Node3D.new()
+		exterior.name = "Exterior"
+		add_child(exterior)
+		layout = layout.filter(func(e): return not (e["type"] in VILLAGE_SKIP))
 	var total := layout.size() + sim.actors.size() + 1
 	var done := 0
 	var slice := Time.get_ticks_msec()
@@ -49,7 +66,8 @@ func build() -> void:
 			await get_tree().process_frame
 			slice = Time.get_ticks_msec()
 	_build_fx()
-	_build_roof_shadow()
+	if not village_mode:
+		_build_roof_shadow()
 	sim.loadout_changed.connect(_on_loadout)
 	sim.strike.connect(_on_strike)
 	built = true
@@ -69,7 +87,8 @@ func _build_prop(e: Dictionary) -> void:
 	root.name = type
 	root.position = e["pos"]
 	root.rotation.y = deg_to_rad(e.get("rot", 0.0))
-	add_child(root)
+	var outside: bool = (e["pos"] as Vector3).z > 4.3 or type == "shop_sign"
+	(exterior if outside else interior).add_child(root)
 	if e.has("wall"):
 		for section in ["lower", "upper"]:
 			params["section"] = section
@@ -170,28 +189,29 @@ func _place(a, rig: Rig) -> void:
 func _build_fx() -> void:
 	var fire := style.make_fx("fire")
 	fire.position = DemoData.FX["forge_fire"]
-	add_child(fire)
+	interior.add_child(fire)
 	var emb := style.make_fx("embers")
 	emb.position = DemoData.FX["forge_fire"] + Vector3(0, 0.05, 0)
-	add_child(emb)
+	interior.add_child(emb)
 	var haze := style.make_fx("haze")
 	haze.position = DemoData.FX["forge_fire"] + Vector3(0, 0.3, 0)
-	add_child(haze)
+	interior.add_child(haze)
 	var smoke := style.make_fx("smoke")
 	smoke.position = DemoData.FX["chimney"]
-	add_child(smoke)
+	smoke.position.y = smoke_y
+	exterior.add_child(smoke)
 	grind_fx = style.make_fx("grind")
 	grind_fx.position = DemoData.FX["grind"]
-	add_child(grind_fx)
+	interior.add_child(grind_fx)
 	for i in 3:
 		var s := style.make_fx("sparks")
 		s.emitting = false
-		add_child(s)
+		interior.add_child(s)
 		spark_pool.append(s)
 
 
 func _on_strike(pos: Vector3, _power: float) -> void:
-	if not visible or spark_pool.is_empty():
+	if not visible or not interior.visible or spark_pool.is_empty():
 		return
 	var s: GPUParticles3D = spark_pool[spark_i % spark_pool.size()]
 	spark_i += 1

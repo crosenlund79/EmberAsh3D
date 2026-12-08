@@ -1,0 +1,65 @@
+{
+  "buildings": 8,
+  "house_tris": {
+    "interior_tris": 0,
+    "open_ms": 0,
+    "roof_tris_far": 94452,
+    "roof_tris_near": 243956,
+    "shell_tris_far": 80820,
+    "shell_tris_near": 192860
+  },
+  "open_ms_smithy": 164,
+  "people": 8,
+  "people_build_ms": 39,
+  "people_view_ms_per_frame": 0.0224,
+  "scenario": "workshop",
+  "selected_smithy_day": {
+    "draw_calls": 748,
+    "frame_ms_median": 2393.679,
+    "frame_ms_min": 2293.889,
+    "objects": 758,
+    "people_hidden": 0,
+    "people_lod0": 0,
+    "people_lod1": 0,
+    "primitives": 8211440,
+    "render_cpu_ms": 5.43600000365575,
+    "render_gpu_ms": 2381.88500976562,
+    "static_mem_mb": 76.3704261779785,
+    "tier": "building",
+    "video_mem_mb": 1094.09306335449
+  },
+  "selected_smithy_night": {
+    "draw_calls": 739,
+    "frame_ms_median": 2350.777,
+    "frame_ms_min": 2210.121,
+    "objects": 749,
+    "people_hidden": 0,
+    "people_lod0": 0,
+    "people_lod1": 0,
+    "primitives": 8199892,
+    "render_cpu_ms": 1.48983331783613,
+    "render_gpu_ms": 2304.14632161458,
+    "static_mem_mb": 76.3726501464844,
+    "tier": "building",
+    "video_mem_mb": 1094.09306335449
+  },
+  "sim_village_ms_per_tick": 0.000308333333333333,
+  "sim_workshop_ms_per_tick": 0.165691666666667,
+  "t_ready_ms": 13309,
+  "t_start": 1207,
+  "village": {
+    "build_ms": 12919,
+    "jobs": 180,
+    "prop_tris_far": 225522,
+    "prop_tris_near": 1834544,
+    "terrain_tris": 142768
+  },
+  "voxbake": {
+    "build_ms": 0,
+    "built": 4,
+    "disk_hits": 388,
+    "jobs": 405,
+    "load_ms": 2120,
+    "mem_hits": 13
+  }
+}
