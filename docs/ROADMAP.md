@@ -1,6 +1,6 @@
 # Ember & Ash (EmberAsh3D): roadmap and backlog
 
-**As of:** 8 December 2026
+**As of:** 9 December 2026
 **Design baseline:** [`GAME_DESIGN.md`](GAME_DESIGN.md) v0.2
 
 > **Nothing in this file is authorized.** It sets out a proposed order of work so that the owner can choose milestones. Each milestone starts only when the owner explicitly commissions it. Before it starts, re-read the constitution and classify the milestone as `CLAUDE.md` §2 requires.
@@ -36,11 +36,11 @@ These continue the pilots. They add no gameplay mechanics, but each still needs 
 
 | # | Item | Why | Notes |
 |---|---|---|---|
-| V1 | **Profile on real GPUs** (mid-range and integrated, Windows) | Every frame time so far is from a software renderer. | Pilot 002 recommendation 1 |
+| V1 | **Profile on real GPUs** (mid-range and integrated, Windows) | Every frame time so far is from a software renderer. Operation 004's F3 overlay shows what to read. Decides whether V3 is needed now. | Pilot 002 recommendation 1 |
 | V2 | ~~Fix the playtest observations: character gliding, Z-fighting on interior floors~~ | **Done in Operation 003** | Causes and measurements in `OPERATION_003.md` §4 |
-| V3 | Greedy meshing with shader-side colour noise | Largest remaining triangle saving (likely 3–6× on walls, floors and roofs) | Pilot 002 recommendation 2 |
-| V4 | Ship a pre-baked mesh cache | The first start takes about 63 s | Pilot 002 recommendation 3 |
-| V5 | Square, adjacent diorama tiles with a third, whole-tile LOD tier | §10 | **Done in Operation 003** (four 48 m districts, 1/5 m tier for neighbours). Open: more districts, and a cheaper tier still if many are seen at once. |
+| V3 | Greedy meshing with shader-side colour noise, bevel and AO | **The one fundamental bottleneck left after Operation 004** (triangles: about 2.5–7 M per view). Likely 3–6× fewer on walls, floors, roofs and terrain. Changes the mesher and shader only. | Pilot 002 recommendation 2; `OPERATION_004.md` §7 (recommended next technical step after V1) |
+| V4 | Ship a pre-baked mesh cache | Since Operation 004 the first view comes after about 6 s and the rest bakes in the background, but a new machine still voxelises for about two minutes of CPU. The compact cache (332 MB for the town) is small enough to ship. | Pilot 002 recommendation 3 |
+| V5 | Square, adjacent diorama tiles | §10 | **Done in Operation 003** (four 48 m districts). Operation 004 shows one district at a time and removed the neighbour tier. Open: more districts. |
 | V6 | Underforge visual study | §4, §10 | **Done in Operation 003** as a placeholder layout (separate diorama, purple furnace under the forge, four cells, sealed door, pond passage). |
 | V7 | Dual-form visual study | §3 | **Done in Operation 003** (appearance and a rule-free demo toggle only). |
 | V9 | Sitting, kneeling-at-work and lying poses; card players seated | Operation 003 limitation: people at tables stand | Presentation only |
@@ -84,3 +84,4 @@ It depends on D2, D3, D4 and parts of D1 and D6, on Track M steps 1–3, and on 
 |---|---|
 | 2026-12-08 | First version, written when the Game Design Constitution v0.1 was adopted. |
 | 2026-12-08 | Operation 003: baseline v0.2; V2, V5, V6, V7 done (presentation); V9–V11 added; open design items updated. The next operation is not authorized. |
+| 2026-12-09 | Operation 004 (performance): V1 and V3 re-prioritised as the next technical steps; V4 and V5 notes updated. The next operation is not authorized. |

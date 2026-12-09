@@ -8,6 +8,7 @@ extends SceneTree
 ## Never part of a build.
 
 var out := "res://docs/bench/op003.md"
+var title := "Operation 003 measurements"
 var main: Node
 var rows: Array = []
 const FRAMES := 30
@@ -17,6 +18,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--title="):
+			title = a.substr(8)
 	main = load("res://src/town/town_main.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred()
@@ -28,6 +31,9 @@ func _settle(n := 20) -> void:
 
 
 func _measure(name: String) -> void:
+	# Operation 004: districts load in stages; measure the finished view
+	while main.has_method("loading_done") and not main.loading_done():
+		await process_frame
 	await _settle(30)
 	var ts := []
 	var t_prev := Time.get_ticks_usec()
@@ -99,7 +105,7 @@ func _run() -> void:
 	main.camrig.snap()
 	await _measure("ironhand overview, day, after the tour")
 	var f := FileAccess.open(out, FileAccess.WRITE)
-	f.store_string("# Operation 003 measurements\n\nRenderer: %s / %s. Resolution %s. %d frames per view.\n\n" % [
+	f.store_string("# %s\n\nRenderer: %s / %s. Resolution %s. %d frames per view.\n\n" % [title,
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), str(root.get_viewport().get_visible_rect().size), FRAMES])
 	f.store_string("| View | Triangles (M) | Draw calls | Frame ms (mean) | Frame ms (p95) | People rig | People flipbook | People not drawn | Static mem MB | Video mem MB |\n|---|---|---|---|---|---|---|---|---|---|\n")
 	f.store_string("\n".join(rows) + "\n")

@@ -23,6 +23,9 @@ var rng := RandomNumberGenerator.new()
 var voice_t := 6.0
 var _vi := {"human": 0, "necro": 0}
 var _prot_i := 0
+## Benchmarking only (Operation 004, `--crowd=N`): N times the walkers on
+## every demo route, to measure larger populations. Not a game option.
+var crowd := 1
 
 ## Lanes the passers-by walk: [points, closed ring, walkers, lane half-offset].
 const ROUTES := [
@@ -51,7 +54,7 @@ func setup(w: TownWorld) -> void:
 	var routes: Array = ROUTES.duplicate()
 	routes.append([square, true, 4, 0.0])
 	for r in routes:
-		for i in int(r[2]):
+		for i in int(r[2]) * crowd:
 			n += 1
 			var L: Dictionary = pool[n % pool.size()]
 			var p := _person("walker_%d" % n, L, "walker")

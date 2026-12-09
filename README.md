@@ -27,6 +27,14 @@ This repository is the game's **active development repository**. It is a Godot 4
   - dark nights, ambient spatial audio, and the gliding and Z-fighting fixes.
 
   Write-up: [`docs/OPERATION_003.md`](docs/OPERATION_003.md). Inventory: [`docs/TOWN_INVENTORY.md`](docs/TOWN_INVENTORY.md). Stills: [`screenshots/op003/`](screenshots/op003/).
+- **Operation 004: Performance First** (on top of Operation 003). A technical pass with no new content:
+  - one district shown at a time, raised in stages on worker threads, with a progress indicator under the map;
+  - travel is a short fade: about 0.2–0.4 s from the disk cache, instant from memory (before: a 1.6–3.1 s freeze);
+  - a compact mesh format and bounded caches;
+  - an F3 developer performance overlay;
+  - measurements before and after, and an architecture assessment.
+
+  Write-up: [`docs/OPERATION_004.md`](docs/OPERATION_004.md).
 - **Pilot 002: voxel village** (`-- --pilot002`). A voxel diorama village that demonstrates:
   - zoom-dependent rendering;
   - one opened building at a time, with a roof and wall cutaway;
@@ -42,7 +50,7 @@ This repository is the game's **active development repository**. It is a Godot 4
 
 ## Operation 003 — Beneath the Surface
 
-**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+). The first start voxelises the town on all CPU cores (minutes) and caches the meshes; later starts load the cache.
+**Running (Windows).** Unzip [`dist/EmberAsh3D_ArtOfAsh_windows.zip`](dist/EmberAsh3D_ArtOfAsh_windows.zip) and run `EmberAsh3D_ArtOfAsh.exe`. It needs a Vulkan-capable GPU (Forward+). Since Operation 004 the first start shows the first district after a few seconds and voxelises the rest in the background (a minute or two on four cores; districts visited before that bake on demand, with progress under the map); later starts load the disk cache.
 
 Options (after `--`): `--district=market|lantern|ironhand|harbour`, `--select=<building id>`, `--floor=<k>`, `--under`, `--form=necro`, `--night`, `--no-ui`, `--no-tilt`, `--cold`, `--pilot001`, `--pilot002`.
 
@@ -62,6 +70,7 @@ Options (after `--`): `--district=market|lantern|ironhand|harbour`, `--select=<b
 | **T** | tilt-shift |
 | **H** | hide the interface |
 | **Space** | pause life |
+| **F3** | developer performance overlay (frame time, draw calls, memory, nodes, the last district load, cache statistics); saved |
 | **F12** | screenshot |
 
 **Keyboard-only test mode** (playtesting utility for sessions without mouse capture, e.g. a cloud PC in a browser). Switch it on in the Esc settings panel; it is saved. Arrows look (adjustable sensitivity), **F** acts on what is aimed at, **Q / Shift+Q** aim at the next / previous target, **B** transforms, **Tab / Shift+Tab / Enter** work the interface, **Esc** backs out or pauses. Full layout and conflict notes: [`docs/KEYBOARD_TEST_MODE.md`](docs/KEYBOARD_TEST_MODE.md).

@@ -2,33 +2,46 @@ class_name District
 extends Node3D
 ## Operation 003: one square district diorama of the town.
 ##
-## Detail levels, set by Town from the camera's district:
-##   "full"  the viewed district: terrain, buildings at near + far LOD, every
-##           outdoor prop at near + far LOD, street lamps, window light, animals.
-##   "far"   a neighbouring diorama seen past the edge: terrain, building
-##           shells and roofs at the far LOD, trees and large props only, no
-##           lights, no people, no animals. Cheap context, nothing more.
-##   "off"   not in the scene tree's draw lists at all (visible = false).
-## Near meshes are dropped when a district stops being "full"; every mesh is
-## cached (memory + disk), so coming back re-instances instead of re-baking.
+## Operation 004, one active district: only the viewed district exists as
+## visual nodes; the others are empty (their TownBuilding nodes keep only
+## data), hidden and not processed. District state - who is where, what is
+## open - lives in TownWorld and TownData, never here, so dropping the visuals
+## loses nothing. Every mesh stays in VoxBake's caches (memory LRU + disk),
+## so a return visit is fast.
+##
+## load_staged() raises the district in stages, cheapest and most important first,
+## each stage's meshes prepared on worker threads and its nodes created a few
+## milliseconds per frame:
+##   1 ground      terrain, plinth, sea
+##   2 buildings   exterior shells and roofs (far LOD) with shadow proxies
+##   3 landmarks   trees, ships, stalls and other large props (far LOD)
+##   4 townsfolk   the people outdoors (TownMain shows them from here on)
+##   5 details     small props, street lamps, window light
+##   6 close-up    the near LODs of buildings and props (drawn within 40 m /
+##                 24 m only, so invisible at the overview)
+## unload() frees every visual node. A load can be cancelled (ticket).
 
 const PROP_FAR_VS := 1.0 / 10.0
 const BIG := ["tree_autumn", "ship", "crane", "wagon", "pier", "quay_wall", "pond", "thicket", "garden_wall", "fountain", "field", "market_stall", "pen"]
 const SMALL := ["barrel", "crate", "bucket", "woodpile", "bench", "signpost", "trough", "noticeboard", "sacks", "rope_coil", "bollard", "hen", "leaf_litter", "vase", "reeds", "campfire"]
+const STAGES := ["", "ground", "buildings", "landmarks", "townsfolk", "details", "close-up detail"]
+## Node creation per frame while loading (microseconds).
+const SLICE_US := 4000
 static var prop_lod_dist := 24.0
 
 var did := ""
-var level := "off"
+var stage := 0                   # stages completed (0 = nothing shown)
 var buildings: Array = []
 var props: Array = []
-var prop_nodes: Array = []       # {e, root, near, far, proxy}
+var prop_nodes: Array = []       # {i, e, root, near, far, proxy, lamp?}
 var lamps: Array = []            # OmniLight3D
 var animals: Array = []          # {e, node}
 var entrance: Node3D             # the thicket over the hidden passage
 var terrain: MeshInstance3D
 var water: MeshInstance3D
-var _far_jobs := {}
-var stats := {"terrain_tris": 0}
+var _extra: Array = []           # plinth and other plain nodes
+var _slice := 0
+var stats := {"terrain_tris": 0, "load_ms": 0, "stage_ms": [], "first_view_ms": 0}
 
 
 func setup(id: String, all_buildings: Array) -> void:
@@ -42,6 +55,7 @@ func setup(id: String, all_buildings: Array) -> void:
 			buildings.append(tb)
 	props = TownData.props(id)
 	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func rect() -> Rect2:
@@ -61,110 +75,197 @@ func _prop_parts(e: Dictionary) -> Array:
 	return Furnishings.build(e["type"], e.get("params", {}))
 
 
-## Jobs needed to show this district at a level (already-built meshes are
-## answered from the cache in microseconds).
-func jobs_for(lvl: String) -> Array:
+func _prop_far_job(i: int) -> Dictionary:
+	var e: Dictionary = props[i]
+	var t: String = e["type"]
+	var vs := Furnishings.vox_size(t)
+	var j := VoxBake.job(_prop_parts(e), maxf(vs, PROP_FAR_VS) if not t.begins_with("tree") else 1.0 / 7.0, t + "_far")
+	j["i"] = i
+	return j
+
+
+func _prop_near_job(i: int) -> Dictionary:
+	var e: Dictionary = props[i]
+	var t: String = e["type"]
+	var j := VoxBake.job(_prop_parts(e), Furnishings.vox_size(t), t)
+	j["i"] = i
+	return j
+
+
+## The mesh jobs of one stage (stage 4 has none: people are TownMain's).
+func stage_jobs(k: int) -> Array:
 	var J := []
-	if terrain == null:
-		var jt := _terrain_job()
-		jt["role"] = "terrain"
-		J.append(jt)
-	for b in buildings:
-		for j in (b as TownBuilding).exterior_jobs(lvl == "full"):
-			j["role"] = "building"
-			j["b"] = b
-			J.append(j)
-	for i in props.size():
-		var e: Dictionary = props[i]
-		var t: String = e["type"]
-		if lvl == "far" and not (t in BIG):
-			continue
-		var parts := _prop_parts(e)
-		var vs := Furnishings.vox_size(t)
-		var jf := VoxBake.job(parts, maxf(vs, PROP_FAR_VS) if not t.begins_with("tree") else 1.0 / 7.0, t + "_far")
-		jf["role"] = "prop_far"
-		jf["i"] = i
-		J.append(jf)
-		if lvl == "full":
-			var jn := VoxBake.job(parts, vs, t)
-			jn["role"] = "prop_near"
-			jn["i"] = i
-			J.append(jn)
+	match k:
+		1:
+			J.append(_terrain_job())
+		2:
+			for b in buildings:
+				for j in (b as TownBuilding).exterior_jobs("far"):
+					j["b"] = b
+					J.append(j)
+		3, 5:
+			for i in props.size():
+				if ((props[i] as Dictionary)["type"] in BIG) == (k == 3):
+					J.append(_prop_far_job(i))
+		6:
+			for b in buildings:
+				for j in (b as TownBuilding).exterior_jobs("near"):
+					j["b"] = b
+					J.append(j)
+			for i in props.size():
+				J.append(_prop_near_job(i))
 	return J
 
 
-## Apply baked jobs for a level. Only adds what is missing.
-func apply(lvl: String, jobs: Array) -> void:
-	var by_b := {}
-	var near := {}
-	var far := {}
-	for j in jobs:
-		match j["role"]:
-			"terrain":
-				terrain = MeshInstance3D.new()
-				terrain.mesh = j["mesh"]
-				terrain.name = "Terrain"
-				add_child(terrain)
-				stats["terrain_tris"] = VoxBake.tris(terrain.mesh)
-				_make_plinth()
-			"building":
-				if not by_b.has(j["b"]):
-					by_b[j["b"]] = []
-				by_b[j["b"]].append(j)
-			"prop_near":
-				near[j["i"]] = j["mesh"]
-			"prop_far":
-				far[j["i"]] = j["mesh"]
-	if water == null and did == "harbour":
-		_make_sea()
-	for b in by_b:
-		(b as TownBuilding).apply_exterior(by_b[b])
-	for i in far:
-		_place_prop(i, near.get(i), far[i])
-	level = lvl
-	_apply_level()
+## Every job of the district (background pre-warming of the disk cache).
+func all_jobs() -> Array:
+	var J := []
+	for k in [1, 2, 3, 5, 6]:
+		J.append_array(stage_jobs(k))
+	return J
 
 
-func _place_prop(i: int, near_mesh: Mesh, far_mesh: Mesh) -> void:
+## Raise the district in stages. ticket: {"cancelled", "stage", "done",
+## "total"} (shared with VoxBake.build, read by the loading indicator).
+## people_step: awaited at stage 4. on_stage(k): called as each stage ends.
+func load_staged(tree: SceneTree, ticket: Dictionary, people_step: Callable, on_stage: Callable) -> void:
+	var t0 := Time.get_ticks_msec()
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	stats["stage_ms"] = []
+	_slice = Time.get_ticks_usec()
+	await prepare(tree)
+	if ticket.get("cancelled", false):
+		return
+	for k in range(stage + 1, 7):
+		ticket["stage"] = k
+		ticket["done"] = 0
+		ticket["total"] = 0
+		if k == 4:
+			if people_step.is_valid():
+				await people_step.call()
+		else:
+			var jobs := stage_jobs(k)
+			await VoxBake.build(jobs, tree, Callable(), ticket)
+			if ticket.get("cancelled", false):
+				return
+			_slice = Time.get_ticks_usec()
+			await _apply_stage(k, jobs, tree, ticket)
+		if ticket.get("cancelled", false):
+			return
+		stage = k
+		(stats["stage_ms"] as Array).append(Time.get_ticks_msec() - t0)
+		if on_stage.is_valid():
+			on_stage.call(k)
+	stats["load_ms"] = Time.get_ticks_msec() - t0
+
+
+## Every building's recipes and hashes, a frame slice at a time.
+func prepare(tree: SceneTree) -> void:
+	for b in buildings:
+		(b as TownBuilding).prepare()
+		await _yield(tree)
+
+
+## Yields a frame once this frame's node-creation slice is used up.
+func _yield(tree: SceneTree) -> void:
+	if Time.get_ticks_usec() - _slice > SLICE_US:
+		await tree.process_frame
+		_slice = Time.get_ticks_usec()
+
+
+func _apply_stage(k: int, jobs: Array, tree: SceneTree, ticket: Dictionary) -> void:
+	match k:
+		1:
+			terrain = MeshInstance3D.new()
+			terrain.mesh = jobs[0]["mesh"]
+			terrain.name = "Terrain"
+			add_child(terrain)
+			stats["terrain_tris"] = VoxBake.tris(terrain.mesh)
+			_make_plinth()
+			if did == "harbour":
+				_make_sea()
+		2, 6:
+			var by_b := {}
+			var near := {}
+			for j in jobs:
+				if j.has("b"):
+					if not by_b.has(j["b"]):
+						by_b[j["b"]] = []
+					by_b[j["b"]].append(j)
+				else:
+					near[j["i"]] = j["mesh"]
+			for b in by_b:
+				(b as TownBuilding).apply_exterior(by_b[b])
+				await _yield(tree)
+				if ticket.get("cancelled", false):
+					return
+			for i in near:
+				_place_near(i, near[i])
+				await _yield(tree)
+				if ticket.get("cancelled", false):
+					return
+		3, 5:
+			for j in jobs:
+				_place_prop(j["i"], j["mesh"])
+				await _yield(tree)
+				if ticket.get("cancelled", false):
+					return
+			if k == 5:
+				for b in buildings:
+					(b as TownBuilding).build_spill()
+
+
+## Free every visual node; the district keeps only its data.
+func unload() -> void:
+	for b in buildings:
+		(b as TownBuilding).free_exterior()
+	for n in [terrain, water]:
+		if n != null:
+			(n as Node).queue_free()
+	for n in _extra:
+		(n as Node).queue_free()
+	_extra.clear()
+	for pn in prop_nodes:
+		(pn["root"] as Node).queue_free()
+	prop_nodes.clear()
+	lamps.clear()
+	animals.clear()
+	terrain = null
+	water = null
+	entrance = null
+	stage = 0
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _place_prop(i: int, far_mesh: Mesh) -> void:
 	var e: Dictionary = props[i]
-	var pn: Dictionary = {}
-	for q in prop_nodes:
-		if q["i"] == i:
-			pn = q
 	var t: String = e["type"]
-	if pn.is_empty():
-		var root := Node3D.new()
-		root.position = e["pos"]
-		root.rotation.y = deg_to_rad(e.get("rot", 0.0))
-		add_child(root)
-		pn = {"i": i, "e": e, "root": root, "near": null, "far": null, "proxy": null}
-		prop_nodes.append(pn)
-		var mf := MeshInstance3D.new()
-		mf.mesh = far_mesh
-		mf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if t in SMALL:
-			mf.visibility_range_end = 60.0
-		root.add_child(mf)
-		pn["far"] = mf
-		if not (t in SMALL) and not e.get("decal", false):
-			var px := MeshInstance3D.new()
-			px.mesh = far_mesh
-			px.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			root.add_child(px)
-			pn["proxy"] = px
-		if e.get("animal", false):
-			animals.append({"e": e, "node": root, "base_rot": root.rotation.y, "phase": float(i) * 1.37})
-		if e.get("entrance", false):
-			entrance = root
-	if near_mesh != null and pn["near"] == null:
-		var mn := MeshInstance3D.new()
-		mn.mesh = near_mesh
-		mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mn.visibility_range_end = prop_lod_dist
-		mn.visibility_range_end_margin = 2.0
-		(pn["root"] as Node3D).add_child(mn)
-		pn["near"] = mn
-	if e.get("lamp", false) and level != "far" and not pn.has("lamp"):
+	var root := Node3D.new()
+	root.position = e["pos"]
+	root.rotation.y = deg_to_rad(e.get("rot", 0.0))
+	add_child(root)
+	var pn := {"i": i, "e": e, "root": root, "near": null, "far": null, "proxy": null}
+	prop_nodes.append(pn)
+	var mf := MeshInstance3D.new()
+	mf.mesh = far_mesh
+	mf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if t in SMALL:
+		mf.visibility_range_end = 60.0
+	root.add_child(mf)
+	pn["far"] = mf
+	if not (t in SMALL) and not e.get("decal", false):
+		var px := MeshInstance3D.new()
+		px.mesh = far_mesh
+		px.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		root.add_child(px)
+		pn["proxy"] = px
+	if e.get("animal", false):
+		animals.append({"e": e, "node": root, "base_rot": root.rotation.y, "phase": float(i) * 1.37})
+	if e.get("entrance", false):
+		entrance = root
+	if e.get("lamp", false):
 		var l := OmniLight3D.new()
 		var small: bool = e.get("small", false)
 		l.position = Vector3(0, -0.2, 0.5) if small else Vector3(0.45, 2.5, 0)
@@ -172,15 +273,34 @@ func _place_prop(i: int, near_mesh: Mesh, far_mesh: Mesh) -> void:
 		l.omni_range = 4.0 if small else 7.5
 		l.omni_attenuation = 1.5
 		l.light_energy = 0.0
+		l.visible = false            # TownLighting shows it at night
 		l.shadow_enabled = false
 		l.light_volumetric_fog_energy = 1.0
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 60.0
 		l.distance_fade_length = 12.0
 		l.set_meta("base", 1.6 if small else 2.6)
-		(pn["root"] as Node3D).add_child(l)
+		root.add_child(l)
 		pn["lamp"] = l
 		lamps.append(l)
+
+
+## The near LOD of a placed prop: drawn within prop_lod_dist, the far mesh beyond.
+func _place_near(i: int, near_mesh: Mesh) -> void:
+	for pn in prop_nodes:
+		if pn["i"] != i or pn["near"] != null:
+			continue
+		var mn := MeshInstance3D.new()
+		mn.mesh = near_mesh
+		mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mn.visibility_range_end = prop_lod_dist
+		mn.visibility_range_end_margin = 2.0
+		(pn["root"] as Node3D).add_child(mn)
+		pn["near"] = mn
+		var mf: MeshInstance3D = pn["far"]
+		mf.visibility_range_begin = prop_lod_dist
+		mf.visibility_range_begin_margin = 2.0
+		return
 
 
 ## The dark wooden display base under the diorama. A plain box, not voxels:
@@ -200,6 +320,7 @@ func _make_plinth() -> void:
 		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pm.name = "Plinth"
 		add_child(pm)
+		_extra.append(pm)
 
 
 func _make_sea() -> void:
@@ -220,39 +341,6 @@ func _make_sea() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.name = "Sea"
 	add_child(water)
-
-
-func set_level(lvl: String) -> void:
-	if lvl == level:
-		return
-	if level == "full" and lvl != "full":
-		# give the near meshes back: only the viewed district keeps them
-		for b in buildings:
-			(b as TownBuilding).drop_near()
-		for pn in prop_nodes:
-			if pn["near"] != null:
-				(pn["near"] as Node).queue_free()
-				pn["near"] = null
-			if pn.has("lamp"):
-				lamps.erase(pn["lamp"])
-				(pn["lamp"] as Node).queue_free()
-				pn.erase("lamp")
-	level = lvl
-	_apply_level()
-
-
-func _apply_level() -> void:
-	visible = level != "off"
-	for pn in prop_nodes:
-		var t: String = (pn["e"] as Dictionary)["type"]
-		var show: bool = level == "full" or (level == "far" and t in BIG)
-		(pn["root"] as Node3D).visible = show
-		var mf: MeshInstance3D = pn["far"]
-		mf.visibility_range_begin = prop_lod_dist if pn["near"] != null else 0.0
-		mf.visibility_range_begin_margin = 2.0
-	if level == "full":
-		for b in buildings:
-			(b as TownBuilding).build_spill()
 
 
 func building_at_screen(cam: Camera3D, at: Vector2) -> TownBuilding:
@@ -290,8 +378,6 @@ func prop_at_screen(cam: Camera3D, at: Vector2) -> Dictionary:
 ## Demo idle motion for the animals (whole-body sway and slow turns only:
 ## none of them walks, so nothing slides). Presentation only.
 func update_animals(t: float) -> void:
-	if level != "full":
-		return
 	for a in animals:
 		var n: Node3D = a["node"]
 		var ph: float = a["phase"]

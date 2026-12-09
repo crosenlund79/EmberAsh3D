@@ -39,6 +39,7 @@ The choice and the sensitivity are saved to `user://settings.cfg`, in section `[
 | **G** | go below to the Underforge, or back up | same |
 | **N** / **T** / **H** | night / tilt-shift / hide the interface | same |
 | **Space** | pause life (also while a button has focus) | same |
+| **F3** | developer performance overlay on / off (saved) | same |
 | **F12** | screenshot | same |
 
 ### Aiming without a cursor

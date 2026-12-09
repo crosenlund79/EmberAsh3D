@@ -1,9 +1,11 @@
 class_name Underforge
 extends Node3D
-## Operation 003: the Underforge diorama. A separate scene branch, built on
-## first visit and then kept (cached meshes), shown only while the view is
-## below ground; while it is hidden it costs nothing (not drawn, no lights).
-## The surface town is hidden while it is shown.
+## Operation 003: the Underforge diorama. A separate scene branch, shown only
+## while the view is below ground. Operation 004: its nodes exist only then -
+## build() raises it when the view goes below (its meshes come from VoxBake's
+## caches after the first visit) and unload() frees it on the way up, so
+## while hidden it costs nothing. The surface district is unloaded while it
+## is shown.
 ##
 ## Lights: the furnace is the one shadowed light (purple); a brazier and the
 ## seal add small shadowless purple; two candle groups add small warm points.
@@ -107,14 +109,15 @@ static func rock_gen() -> VoxelGrid:
 	return g
 
 
-func build(tree: SceneTree) -> void:
-	if built:
-		return
-	var t0 := Time.get_ticks_msec()
-	progress.emit(0.0, "the rock")
+func jobs() -> Array:
+	return _jobs()[0]
+
+
+func _jobs() -> Array:
 	var jobs := []
 	var jr := {"gen": Underforge.rock_gen, "key": "underforge_rock_%s" % str([UnderforgeData.ROOMS, UnderforgeData.DOORS, UnderforgeData.PASSAGE, UnderforgeData.CUT]).md5_text()}
 	jobs.append(jr)
+	P._seed = 7_000_000
 	var jw := VoxBake.job(UnderforgeProps.room_walls({}), UnderforgeProps.vox_size("room_walls"), "uf_walls")
 	jobs.append(jw)
 	var L := UnderforgeData.props()
@@ -125,7 +128,24 @@ func build(tree: SceneTree) -> void:
 		j["e"] = e
 		pj.append(j)
 	jobs.append_array(pj)
-	await VoxBake.build(jobs, tree, func(): progress.emit(0.5, "the Underforge"))
+	return [jobs, jr, jw, pj]
+
+
+## ticket: optional VoxBake ticket (progress, cancellation).
+func build(tree: SceneTree, ticket = null) -> void:
+	if built:
+		return
+	var t0 := Time.get_ticks_msec()
+	progress.emit(0.0, "the rock")
+	var J := _jobs()
+	var jobs: Array = J[0]
+	var jr: Dictionary = J[1]
+	var jw: Dictionary = J[2]
+	var pj: Array = J[3]
+	var t := {} if ticket == null else (ticket as Dictionary)
+	await VoxBake.build(jobs, tree, func(): progress.emit(0.5, "the Underforge"), t)
+	if t.get("cancelled", false):
+		return
 	var rm := MeshInstance3D.new()
 	rm.mesh = jr["mesh"]
 	rm.name = "Rock"
@@ -148,6 +168,17 @@ func build(tree: SceneTree) -> void:
 	built = true
 	stats["build_ms"] = Time.get_ticks_msec() - t0
 	progress.emit(1.0, "done")
+
+
+## Free every node (the view has gone back up). Meshes stay cached.
+func unload() -> void:
+	for c in get_children():
+		c.queue_free()
+	lights.clear()
+	fx.clear()
+	prop_nodes.clear()
+	built = false
+	visible = false
 
 
 func _add_light(pos: Vector3, col: Color, energy: float, rng: float, shadow: bool, kind: String) -> OmniLight3D:

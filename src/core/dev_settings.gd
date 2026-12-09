@@ -15,6 +15,10 @@ extends RefCounted
 ##   - nothing reads the mouse position, capture or clicks (the mouse still
 ##     works if one is there).
 ## The standard profile is untouched when the mode is off.
+##
+## Performance overlay (Operation 004, F3): frame time, draw calls, memory,
+## nodes, the loaded district and its load time, cache statistics. A
+## developer readout, off by default.
 
 const PATH := "user://settings.cfg"
 const SENS_MIN := 0.25
@@ -25,6 +29,7 @@ const PITCH_RATE := 0.9
 
 static var keyboard_mode := false
 static var look_sens := 1.0
+static var perf_overlay := false
 static var _loaded := false
 static var _orig := {}          # ui action -> its default events, kept to restore
 
@@ -37,6 +42,7 @@ static func ensure_loaded() -> void:
 	if cf.load(PATH) == OK:
 		keyboard_mode = bool(cf.get_value("dev", "keyboard_test_mode", false))
 		look_sens = clampf(float(cf.get_value("dev", "keyboard_look_sensitivity", 1.0)), SENS_MIN, SENS_MAX)
+		perf_overlay = bool(cf.get_value("dev", "perf_overlay", false))
 	apply_input_map(false)
 
 
@@ -45,6 +51,7 @@ static func save() -> void:
 	cf.load(PATH)   # keep any other sections
 	cf.set_value("dev", "keyboard_test_mode", keyboard_mode)
 	cf.set_value("dev", "keyboard_look_sensitivity", look_sens)
+	cf.set_value("dev", "perf_overlay", perf_overlay)
 	cf.save(PATH)
 
 
@@ -52,6 +59,11 @@ static func set_keyboard_mode(on: bool, menu_open := false) -> void:
 	keyboard_mode = on
 	save()
 	apply_input_map(menu_open)
+
+
+static func set_perf_overlay(on: bool) -> void:
+	perf_overlay = on
+	save()
 
 
 static func set_look_sens(v: float) -> void:

@@ -38,6 +38,7 @@ static func gen(rect: Rect2, foot: Array) -> VoxelGrid:
 	var nz := int(rect.size.y / VS)
 	var ny := int(DEPTH / VS)
 	var g := VoxelGrid.new(Vector3i(nx, ny, nz), VS, Vector3(rect.position.x, -DEPTH, rect.position.y))
+	g.skip_bottom = true   # the slab's underside is never seen (Operation 004)
 	# autumn: dry, ochre-shot grass, dark earth, wet cobbles
 	var grass := Color("#4e5a30")
 	var grass_dry := Color("#6c6a38")

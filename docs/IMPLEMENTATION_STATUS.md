@@ -1,6 +1,6 @@
 # Ember & Ash (EmberAsh3D): implementation status
 
-**As of:** 8 December 2026, Operation 003 "Beneath the Surface"
+**As of:** 9 December 2026, Operation 004 "Performance First" (technical; on top of Operation 003 "Beneath the Surface")
 **Design baseline:** [`GAME_DESIGN.md`](GAME_DESIGN.md) v0.2
 
 This file records **what exists in this repository** and how it was verified. It does not describe the intended game; [`GAME_DESIGN.md`](GAME_DESIGN.md) does that. Planned work belongs in [`ROADMAP.md`](ROADMAP.md).
@@ -25,6 +25,7 @@ The repository holds two visual and technical pilots and one presentation demo (
 |---|---|---|---|
 | **Pilot 001: The Art of Ash** | One blacksmith workshop rendered in two directions, stylized 3D (A) and detailed voxel (B), to choose a visual direction. | `src/main/`, `src/core/`, `src/recipes/`, `src/style3d/`, `src/voxel/` | [`ASSESSMENT.md`](ASSESSMENT.md) |
 | **Pilot 002: voxel village** | The voxel village "Ashford". Tests zoom LOD, single-building interior reveal, night lighting, magic auras, diorama presentation and performance. | `src/village/`, `src/voxel/vox_bake.gd`, `src/recipes/buildings.gd`, `src/recipes/village_props.gd` | [`PILOT_002.md`](PILOT_002.md) |
+| **Operation 004: Performance First** | Technical pass on Operation 003: one active district, staged asynchronous loading with a loading indicator, a compact threaded mesh pipeline with bounded caches, a developer performance overlay, measurements. No gameplay, no new content. | `src/voxel/vox_bake.gd`, `voxel_mesher.gd`, `src/town/district.gd`, `town_main.gd` | [`OPERATION_004.md`](OPERATION_004.md) |
 | **Operation 003: Beneath the Surface** | The market town as four square district dioramas with 19 furnished establishments, multi-storey floor selection, Brannoc's smithy, the pond entrance and the Underforge as a separate diorama, both protagonist forms, autumn and night, ambience. Presentation and demo behaviour only. | `src/town/`, `src/town/demo/`, `src/recipes/town_buildings.gd`, `furnishings.gd`, `underforge_props.gd`, `forms.gd`, `src/core/char_frames.gd` | [`OPERATION_003.md`](OPERATION_003.md), [`TOWN_INVENTORY.md`](TOWN_INVENTORY.md) |
 
 **No Ember & Ash gameplay system exists in this repository.** In particular, none of the following exist here:
@@ -60,16 +61,16 @@ The "life" in all three is presentation: the pilots' small walking loop, and in 
 | §8 Mythical powers | Not started | — | — |
 | §9 Order, nemeses, victory | Not started | — | — |
 | §10 Detailed voxel direction | **Implemented (pilot scope)** | Recipe-driven voxelisation at 1/48–1/5 m with baked AO and bevels. Threaded, disk-cached baking (`VoxBake`). | `ASSESSMENT.md`, `PILOT_002.md`, `OPERATION_003.md` |
-| §10 Town as adjacent square district dioramas, autumn | **Implemented (pilot scope)** | Four 48 × 48 m dioramas (Market Cross, Lantern Row, Ironhand Lane, The Harbour) edge to edge; roads leave every outer edge. Autumn palette, fallen leaves, autumn trees, harvest props. District map, 1–4 keys, edge panning and smooth camera travel. | shots 01–05 |
-| §10 Only the viewed district fully rendered | **Implemented (pilot scope)** | The viewed district at full detail; neighbours as coarse shells (1/5 m) with no lights, people or animals; nothing else exists. | `OPERATION_003.md` §3, `docs/bench/op003_software.md` |
+| §10 Town as adjacent square district dioramas, autumn | **Implemented (pilot scope)** | Four 48 × 48 m dioramas (Market Cross, Lantern Row, Ironhand Lane, The Harbour), laid out edge to edge; roads leave every outer edge. Autumn palette, fallen leaves, autumn trees, harvest props. District map, 1–4 keys, edge panning. Since Operation 004 one diorama is shown at a time and travel is a short fade (0.15 s out, 0.2 s in). | shots 01–05 |
+| §10 Only the viewed district fully rendered | **Implemented (pilot scope)** | Operation 004: only the viewed district exists as nodes; the others (and the Underforge while on the surface) are freed, hidden and not processed, their meshes kept in bounded caches. Loaded in six stages (ground, buildings, landmarks, townsfolk, details, close-up detail) on worker threads, navigable after the first three, with a progress indicator under the map. A load can be cancelled by another travel. | `OPERATION_004.md` §3, `docs/bench/op004_*.md` |
 | §10 Overview: exteriors and roofs only; outdoor people visible | **Implemented (pilot scope)** | As Pilot 002, per district. Outdoor people at LOD1 (flipbook) beyond 22 m. | shots 01–05 |
 | §10 Only the selected building's interior; Escape deselects | **Implemented (pilot scope)** | One accessible building opens at a time; Esc steps back (floor → building → district overview; Underforge → surface). Private houses stay closed (hover text, inner voice). | shots 06–18 |
 | §10 Multi-storey buildings, only the active floor rendered | **Implemented (pilot scope)** | Contextual floor selector (buttons, PgUp/PgDn). Only the active floor's interior, lights and people exist; floors above are hidden but keep casting shadow; floors below show their shell. | shots 06–07, 18 |
-| §10 Underground as a separate diorama | **Implemented (pilot scope)** | The Underforge is its own scene branch; while it is shown the surface is hidden, and while hidden it costs nothing. | shots 22–26 |
+| §10 Underground as a separate diorama | **Implemented (pilot scope)** | The Underforge is its own scene branch, built when the view goes below and freed on the way up; while it is shown the surface district is freed. Verified by node counts (Operation 004 §3.7). | shots 22–26, `OPERATION_004.md` §3.7 |
 | §10 Functional town (shops, inn with rooms, card house, two brothels, docks, animal handlers) | **Pilot (presentation only)** | 19 establishments with recognisable exteriors and furnished interiors, 14 private houses exterior only. Two separate brothels of different class, non-explicit. Harbour with quays, cog, crane, warehouse, menagerie, paddock, pens. No services or mechanics. | `TOWN_INVENTORY.md`, shots 04, 06–14 |
-| §10 Measured LOD thresholds | **Implemented (pilot scope)** | Pilot 002 thresholds reused; a third building tier (1/5 m) for neighbouring districts, chosen by measurement. | `OPERATION_003.md` §5 |
+| §10 Measured LOD thresholds | **Implemented (pilot scope)** | Pilot 002 thresholds reused (buildings 1/16 m within 40 m, 1/10 m beyond; props within 24 m). Operation 003's 1/5 m tier for neighbouring districts was removed with the neighbours in Operation 004. | `OPERATION_003.md` §5, `OPERATION_004.md` §3.1 |
 | §10 Cull interior geometry, lights, shadows, effects | **Implemented (pilot scope)** | As Pilot 002, per floor; Underforge lights exist only below ground. | `OPERATION_003.md` §3 |
-| §10 Benchmarks | **Partial** | Per-view triangles, draw calls, memory and software-rendered frame times. **No GPU measurements** (the container has no GPU). | `docs/bench/op003_software.md` |
+| §10 Benchmarks | **Partial** | Operation 004: main-thread frame times (max, p95, median, spikes) for start-up, first and return visits, rapid switching, interiors and floors, day/night, Surface/Underforge, a soak of repeated transitions, cold vs cached loads, population sizes (`--crowd`); per-view triangles, draw calls and video memory on the software renderer; an F3 developer overlay. **No GPU measurements** (the container has no GPU). | `docs/bench/op004_*.md`, `OPERATION_004.md` §4 |
 | §10 Genuinely dark night with warm pools | **Implemented (pilot scope)** | Dark night with lamps, windows, forge, lanterns, emissive materials. Day ↔ night toggle (N); no time-of-day cycle. | shots 20–21 |
 | §10 Orange forge vs purple Underforge contrast | **Implemented (pilot scope)** | Warm orange forge above, restrained purple furnace, seal and braziers below; mostly emissive. | shots 15, 22–23 |
 | §10 Ink & Parchment / Gothic Noir UI in the deadspace | **Pilot** | District map, building identification on hover, context panel (establishment, keeper, floor, people present), floor selector, Underforge button, back/Esc, demo buttons, inner-voice box; darker panel tint below ground. | all shots |
@@ -89,11 +90,23 @@ Both were reproduced, their causes found and fixed at the cause. Details and mea
 
 - **Engine:** Godot 4.7.2, Forward+.
 - **Voxel meshing:** face culling, with no greedy meshing. Colour noise is baked per voxel, so flat surfaces are as expensive as rough ones.
-- **Baking:** the first start voxelises everything on all cores (Operation 003 town: about 140 s on 4 cores); later starts load the disk cache in `user://voxcache` (town: about 5 s). Since Operation 003 the in-memory mesh cache is weak, so meshes of districts and interiors no longer in view are freed (they reload from disk).
-- **Measured budget (software renderer, 1280 × 720):**
+- **Baking (VoxBake v4, Operation 004):**
+  - Compact vertex: 20 bytes, colour, AO and face data in two RGBA8 attributes.
+  - Disk cache `user://voxcache/*.vxm` (zstd), read and uploaded on worker threads. The whole town is 332 MB.
+  - Memory: a strong LRU of 768 MB (about the active district plus one more) over a weak map of meshes in use.
+  - Disk: capped at 1.5 GB, older formats purged.
+  - First start: the first district is shown after about 6 s (4 cores); everything else is voxelised in the background on one low-priority worker. Later starts show the first view in about 1.5 s.
+  - District loads: view after 0.2–0.4 s from disk, 0.01 s from memory.
+- **Measured budget (software renderer, 1280 × 720):** Operation 004 (`OPERATION_004.md` §4.3, `docs/bench/op004_software.md`):
+  - district overviews 2.5–3.8 M triangles and 140–175 draw calls (one district only), 25–50% faster than Operation 003;
+  - the busiest view (inn taproom, night) 6.4 M and 488;
+  - video memory at most about 1.18 GB, flat once the mesh cache is full.
+
+  Earlier:
   - Pilot 002 village overview: about 3.9 M triangles and 181 draw calls; opened smithy at night: about 10 M triangles and 820–860 draw calls;
   - Operation 003 town: district overviews 5.1–6.3 M triangles and 267–318 draw calls; the busiest view (inn taproom, night) 7.5 M and 500; the Underforge 3–4 M; video memory 1.2–1.6 GB. Details in `docs/bench/op003_software.md`.
 - **Windows build:** exported in the container but **never run on Windows or a real GPU.**
+- **Developer performance overlay** (F3, saved; off by default): FPS and frame time, draw calls, triangles, video and static memory, nodes, people drawn, the last district load and its time to view, mesh cache statistics, background bake progress.
 - **Keyboard-only test mode** (development and playtesting tooling, not a game option; `docs/KEYBOARD_TEST_MODE.md`): a persistent setting (`user://settings.cfg`) in a new Esc pause / settings panel. Arrow look with adjustable sensitivity, F / Q as primary / secondary action at the camera's aim point, Tab / Enter on the interface, no mouse dependency. Full in Operation 003; lighter in the pilots. Verified by `tools/test_keyboard.gd` (37 checks, key events only, headless; the town runs in a 1280 × 720 sub-viewport so screen-space picking is real) and by screenshots under the software renderer; the pilots' part is compile-checked only. Not tried on Shadow PC or in a browser stream.
 
 ## 5. Legacy systems not yet ported

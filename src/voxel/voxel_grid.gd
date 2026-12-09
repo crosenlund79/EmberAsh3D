@@ -12,6 +12,9 @@ var vs: float
 var origin: Vector3
 var mat: PackedByteArray
 var col: PackedInt32Array
+## Operation 004: skip the downward faces of the lowest layer (never seen:
+## the underside of a terrain slab).
+var skip_bottom := false
 
 
 func _init(size: Vector3i, voxel_size: float, org: Vector3) -> void:

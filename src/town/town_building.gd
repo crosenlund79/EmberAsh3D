@@ -20,10 +20,6 @@ signal opened
 const VS_SEL := 1.0 / 24.0
 const VS_NEAR := 1.0 / 16.0
 const VS_FAR := 1.0 / 10.0
-## Neighbouring districts (seen past the edge of the viewed one) use a still
-## coarser shell: at overview distance it is indistinguishable and about a
-## quarter of the triangles of VS_FAR (Operation 003 measurement).
-const VS_DIST := 1.0 / 5.0
 const SIDES := ["front", "back", "left", "right"]
 static var lod_dist := 40.0
 
@@ -41,6 +37,7 @@ var n_storeys := 1
 var footprint := Rect2()
 var door_out := Vector3.ZERO
 var groups := {}
+var hashes := {}       # group -> VoxBake.hash_parts (memoised; filled in the background)
 var accessible := false
 
 var storey_near: Array = []    # per storey: MeshInstance3D (near LOD shell)
@@ -80,7 +77,6 @@ func setup(b: Dictionary) -> void:
 	ridge = h + (dtop * 0.5 + TownBuildings.T) * tan(deg_to_rad(pitch))
 	position = b["pos"]
 	rotation.y = deg_to_rad(b["rot"])
-	groups = TownBuildings.build(spec)
 	var hw := w * 0.5 + TownBuildings.T
 	var hd := d * 0.5 + TownBuildings.T
 	var bas := Basis(Vector3.UP, rotation.y)
@@ -91,6 +87,36 @@ func setup(b: Dictionary) -> void:
 	footprint = r
 	var dx: float = ((spec["storeys"][0] as Dictionary).get("walls", {}).get("front", {}) as Dictionary).get("door", 0.0)
 	door_out = to_world(Vector3(dx, 0, d * 0.5 + TownBuildings.T + 1.0))
+
+
+## The voxel recipes (made on first use, not at start-up: 70 buildings cost
+## ~0.65 s of main thread) and their content hashes (memoised: hashing a
+## district's recipes cost ~0.5 s per visit before Operation 004).
+func prepare() -> void:
+	if groups.is_empty():
+		_make_groups()
+	for g in groups:
+		if groups[g] is Array and not hashes.has(g):
+			hashes[g] = VoxBake.hash_parts(groups[g])
+
+
+## P._seed (each part's noise seed) is a running counter: start it from the
+## building's id so the recipe, and its cache key, never depend on which
+## buildings were made before it.
+func _make_groups() -> void:
+	P._seed = absi(hash(id) % 100000) * 1000
+	groups = TownBuildings.build(spec)
+
+
+## A job for one of this building's recipe groups, with its memoised hash.
+func _gjob(g: String, vs: float, tag: String) -> Dictionary:
+	if groups.is_empty():
+		_make_groups()
+	if not hashes.has(g):
+		hashes[g] = VoxBake.hash_parts(groups[g])
+	var j := VoxBake.job(groups[g], vs, tag)
+	j["hash"] = hashes[g]
+	return j
 
 
 func to_world(local: Vector3) -> Vector3:
@@ -112,17 +138,16 @@ func floor_name(k: int) -> String:
 	return ""
 
 
-## Far-LOD jobs only (neighbouring districts) or both LODs (the active one).
-func exterior_jobs(full: bool) -> Array:
+## The exterior's jobs at one LOD: "far" (the overview) or "near" (close up).
+func exterior_jobs(lod: String) -> Array:
 	var J := []
-	var lods := [VS_NEAR, VS_FAR] if full else [VS_DIST]
-	for vs in lods:
+	for vs in ([VS_NEAR] if lod == "near" else [VS_FAR]):
 		for k in n_storeys:
-			var j := VoxBake.job(groups["s%d_shell" % k], vs, "%s|s%d" % [id, k])
+			var j := _gjob("s%d_shell" % k, vs, "%s|s%d" % [id, k])
 			j["k"] = k
 			j["lod"] = "near" if vs == VS_NEAR else "far"
 			J.append(j)
-		var jr := VoxBake.job(groups["roof"], vs, id + "|roof")
+		var jr := _gjob("roof", vs, id + "|roof")
 		jr["k"] = -1
 		jr["lod"] = "near" if vs == VS_NEAR else "far"
 		J.append(jr)
@@ -141,13 +166,6 @@ func apply_exterior(jobs: Array) -> void:
 		var slot: Array = (storey_near if near else storey_far) if k >= 0 else roof_nodes
 		var idx := k if k >= 0 else (0 if near else 1)
 		if slot[idx] != null:
-			# a coarse slot is refined (district now viewed) or coarsened again
-			if not near and float((slot[idx] as Node).get_meta("vs", 0.0)) != float(j["vs"]):
-				(slot[idx] as MeshInstance3D).mesh = j["mesh"]
-				(slot[idx] as Node).set_meta("vs", j["vs"])
-				var pr: MeshInstance3D = storey_proxy[k] if k >= 0 else roof_proxy
-				if pr:
-					pr.mesh = j["mesh"]
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = j["mesh"]
@@ -170,19 +188,25 @@ func apply_exterior(jobs: Array) -> void:
 	_apply_view()
 
 
-## Drop the near LOD (the district is no longer the active one).
-func drop_near() -> void:
-	for k in storey_near.size():
-		if storey_near[k] != null:
-			(storey_near[k] as Node).queue_free()
-			storey_near[k] = null
-	if roof_nodes.size() > 0 and roof_nodes[0] != null:
-		(roof_nodes[0] as Node).queue_free()
-		roof_nodes[0] = null
+## Free the exterior's nodes (the district is no longer the active one). The
+## meshes stay in VoxBake's caches.
+func free_exterior() -> void:
+	deselect()
+	for arr in [storey_near, storey_far, storey_proxy, roof_nodes]:
+		for n in arr:
+			if n != null:
+				(n as Node).queue_free()
+	if roof_proxy != null:
+		roof_proxy.queue_free()
+	storey_near = []
+	storey_far = []
+	storey_proxy = []
+	roof_nodes = []
+	roof_proxy = null
 	for l in spill:
 		(l as Node).queue_free()
 	spill.clear()
-	_apply_view()
+	exterior_ready = false
 
 
 func has_near() -> bool:
@@ -241,6 +265,7 @@ func build_spill() -> void:
 				l.omni_attenuation = 1.6
 				l.shadow_enabled = false
 				l.light_energy = 0.0
+				l.visible = false            # TownLighting shows it at night
 				l.light_volumetric_fog_energy = 0.4
 				l.distance_fade_enabled = true
 				l.distance_fade_begin = 55.0
@@ -306,25 +331,15 @@ func _build_floor(tree: SceneTree) -> void:
 	var fb := MeshInstance3D.new()
 	if storey_near.size() > k and storey_near[k] != null:
 		fb.mesh = (storey_near[k] as MeshInstance3D).mesh
+	elif storey_far.size() > k and storey_far[k] != null:
+		fb.mesh = (storey_far[k] as MeshInstance3D).mesh
 	sel_root.add_child(fb)
-	var jobs := []
-	var jl := VoxBake.job(groups["s%d_low" % k], VS_SEL, "%s|s%d_low" % [id, k])
-	jobs.append(jl)
-	var side_jobs := {}
-	for side in SIDES:
-		var js := VoxBake.job(groups["s%d_up_%s" % [k, side]], VS_SEL, "%s|s%d_%s" % [id, k, side])
-		side_jobs[side] = js
-		jobs.append(js)
-	var jf := VoxBake.job(groups["s%d_floor" % k], VS_SEL, "%s|s%d_floor" % [id, k])
-	jobs.append(jf)
-	var inter := TownData.interior(data, k)
-	var furn := []
-	for e in inter["furn"]:
-		var t: String = e["type"]
-		var j := VoxBake.job(Furnishings.build(t, e.get("params", {})), Furnishings.vox_size(t), t)
-		j["e"] = e
-		furn.append(j)
-	jobs.append_array(furn)
+	var S := _floor_set(k)
+	var jobs: Array = S["jobs"]
+	var jl: Dictionary = S["low"]
+	var side_jobs: Dictionary = S["sides"]
+	var jf: Dictionary = S["floor"]
+	var furn: Array = S["furn"]
 	await VoxBake.build(jobs, tree)
 	if my != _build_id or not selected:
 		return
@@ -366,6 +381,33 @@ func _build_floor(tree: SceneTree) -> void:
 	stats["open_ms"] = Time.get_ticks_msec() - t0
 	stats["interior_tris"] = tris
 	opened.emit()
+
+
+## The mesh jobs of one floor's interior (also used to pre-warm the disk cache).
+func floor_jobs(k: int) -> Array:
+	return _floor_set(k)["jobs"]
+
+
+func _floor_set(k: int) -> Dictionary:
+	var jobs := []
+	var jl := _gjob("s%d_low" % k, VS_SEL, "%s|s%d_low" % [id, k])
+	jobs.append(jl)
+	var side_jobs := {}
+	for side in SIDES:
+		var js := _gjob("s%d_up_%s" % [k, side], VS_SEL, "%s|s%d_%s" % [id, k, side])
+		side_jobs[side] = js
+		jobs.append(js)
+	var jf := _gjob("s%d_floor" % k, VS_SEL, "%s|s%d_floor" % [id, k])
+	jobs.append(jf)
+	var inter := TownData.interior(data, k)
+	var furn := []
+	for e in inter["furn"]:
+		var t: String = e["type"]
+		var j := VoxBake.job(Furnishings.build(t, e.get("params", {})), Furnishings.vox_size(t), t)
+		j["e"] = e
+		furn.append(j)
+	jobs.append_array(furn)
+	return {"jobs": jobs, "low": jl, "sides": side_jobs, "floor": jf, "furn": furn}
 
 
 func _light(pos: Vector3, col: Color, energy: float, rng: float, shadow: bool) -> OmniLight3D:

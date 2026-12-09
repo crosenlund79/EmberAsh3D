@@ -52,6 +52,7 @@ func build(tree: SceneTree, extra: Array, progress: Callable = Callable()) -> vo
 			reps[k] = {"look": e["look"], "loadout": e["loadout"], "holds": false, "lantern": false}
 	var jobs := []
 	for k in reps:
+		P._seed = absi(hash(k) % 100000) * 1000    # order-independent recipes (cache keys)
 		var r: Dictionary = reps[k]
 		var look: Dictionary = r["look"]
 		var dims := Forms.dims(look)
@@ -149,6 +150,8 @@ func shown(p, v: Dictionary) -> bool:
 
 
 func update(cam_pos: Vector3, v: Dictionary) -> void:
+	if views.is_empty():
+		return    # still being built (Operation 004: the town shows before its people)
 	var l0 := 0
 	var l1 := 0
 	var hid := 0
@@ -206,7 +209,7 @@ func person_at(cam: Camera3D, at: Vector2) -> Object:
 	var best: Object = null
 	var best_d := 36.0
 	for p in world.people:
-		if not (views[p.id]["root"] as Node3D).visible:
+		if not views.has(p.id) or not (views[p.id]["root"] as Node3D).visible:
 			continue
 		var q: Vector3 = p.pos + Vector3(0, float(p.dims["height"]) * 0.6, 0)
 		if cam.is_position_behind(q):

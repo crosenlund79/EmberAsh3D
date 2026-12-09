@@ -1,6 +1,6 @@
 extends SceneTree
 ## Operation 003 stills: districts, docks, interiors, both forms, the Underforge.
-##   tools/xrun.sh 1920x1080 -s tools/capture_town.gd -- --out=screenshots/op003 [--set=quick|all|smithy|under]  (smithy: 06-07, 15-18; under: 22-26)
+##   tools/xrun.sh 1920x1080 -s tools/capture_town.gd -- --out=screenshots/op003 [--set=quick|all|smithy|under|op004]  (smithy: 06-07, 15-18; under: 22-26)
 ## Never part of a build.
 
 var out := "res://screenshots/op003"
@@ -20,7 +20,10 @@ func _init() -> void:
 	_run.call_deferred()
 
 
-func _shot(name: String) -> void:
+func _shot(name: String, wait := true) -> void:
+	# Operation 004: districts load in stages; shoot the finished view
+	while wait and main.has_method("loading_done") and not main.loading_done():
+		await process_frame
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -94,6 +97,25 @@ func _run() -> void:
 	await _settle(10)
 	await _shot("01_ironhand_overview_day")
 	if set_name == "quick":
+		quit()
+		return
+	if set_name == "op004":
+		# the loading indicator while a district is raised, and the F3 overlay
+		DevSettings.perf_overlay = true
+		main._perf_t = 0.0
+		await _settle(5)
+		await _shot("op004_perf_overlay_ironhand")
+		# a real load, slowed to a voxelising (no cache) one so that a frame
+		# of the software renderer lands while it is still under way
+		VoxBake.clear_memory()
+		VoxBake.use_disk = false
+		main.travel("market")
+		while main._ticket.is_empty() or int(main._ticket.get("stage_done", 0)) < 2:
+			await process_frame
+		await _settle(2)
+		await _shot("op004_loading_indicator_market", false)
+		VoxBake.use_disk = true
+		DevSettings.perf_overlay = false
 		quit()
 		return
 	if set_name == "under":

@@ -15,14 +15,19 @@ extends Node
 ##                 the world never reads it.
 ##
 ## Views (see docs/IMPLEMENTATION_STATUS.md):
-##   District     one square diorama in full; the other districts at a cheap
-##                far level-of-detail past its edges, no lights, no people.
+##   District     one square diorama; Operation 004: the only one that exists
+##                as nodes (the others, and the Underforge, are unloaded; their
+##                meshes stay cached). Travel is a short fade: out, the old
+##                district freed, the new one raised in stages (District), in
+##                once its structure stands; the details follow while it can
+##                already be explored, with progress in the left-hand margin.
 ##   Building     a functional establishment opened: roof and upper floors
 ##                hidden, the active floor furnished, lit and populated.
 ##   Underforge   its own diorama below Ironhand Lane; the surface is hidden.
 ##
 ## Command line (after --): --district=<id> --select=<building> --floor=<k>
 ##   --under --form=necro --night --no-ui --no-tilt --cold
+##   --crowd=N (benchmarking: N times the demo walkers)
 ##   --pilot001 (Pilot 001 workshop) --pilot002 (Pilot 002 village)
 ##
 ## Keyboard-only test mode (DevSettings, docs/KEYBOARD_TEST_MODE.md): a
@@ -36,6 +41,11 @@ const OVERVIEW := {"yaw": 24.0, "pitch": 52.0, "dist": 94.0}
 const UNDER_VIEW := {"focus": Vector3(-7.5, -6.6, 46.0), "yaw": 18.0, "pitch": 56.0, "dist": 46.0}
 const AUTO_ENTER := 9.0
 const AUTO_EXIT := 32.0
+const FADE_OUT := 0.15
+const FADE_IN := 0.2
+## After the structure stands, wait at most this long (ms) behind the fade
+## for the townsfolk and small details, so they do not pop in.
+const DETAIL_WAIT_MS := 600
 
 var world: TownWorld
 var demo: TownDemo
@@ -56,6 +66,11 @@ var ui_on := true
 var ready_done := false
 var busy := false
 var _pending := ""
+var _ticket := {}               # the running district / Underforge load
+var _people_on := false         # outdoor people drawn (their stage reached)
+var _people_state := 0          # 0 not built, 1 building, 2 built
+var _prewarm := {}
+var last_load := {"what": "", "ms": 0, "first_view_ms": 0}
 var _perf_t := 0.0
 var _hover_t := 0.0
 var _ctx_t := 0.0
@@ -88,6 +103,9 @@ func _ready() -> void:
 	demo = TownDemo.new()
 	demo.name = "TownDemo"
 	add_child(demo)
+	for a in args:
+		if a.begins_with("--crowd="):
+			demo.crowd = clampi(int(a.substr(8)), 1, 16)   # benchmarking only
 	demo.setup(world)
 	if "--form=necro" in args:
 		world.set_form("necro")
@@ -155,35 +173,138 @@ func _ready() -> void:
 func _build() -> void:
 	var t0 := Time.get_ticks_msec()
 	world.paused = true
-	hud.show_loading(true, "Raising the town…", 0.0)
-	# the viewed district in full, the others at their far level of detail
-	var n := 0
-	for did in [district] + TownData.ORDER.filter(func(x): return x != district):
-		var lvl := "full" if did == district else "far"
-		var label := "Raising the town — %s" % TownData.DISTRICTS[did]["name"]
-		var frac := 0.08 + 0.5 * n / 4.0
-		hud.show_loading(true, label, frac)
-		var d: District = districts[did]
-		var jobs := d.jobs_for(lvl)
-		await VoxBake.build(jobs, get_tree(), func(): hud.show_loading(true, label, frac))
-		d.apply(lvl, jobs)
-		n += 1
-	hud.show_loading(true, "The townsfolk…", 0.62)
 	people = TownPeople.new()
 	people.world = world
 	add_child(people)
-	var extra := [{"look": TownCast.BRANNOC, "loadout": {"armour": "apron_smith", "main": "smith_hammer", "off": "tongs"}},
-		{"look": TownCast.NECRO, "loadout": {}}]
-	await people.build(get_tree(), extra, func(): hud.show_loading(true, "The townsfolk…", 0.7))
-	hud.show_loading(true, "Beneath the surface…", 0.85)
-	underforge.progress.connect(func(f, what): hud.show_loading(true, "Beneath the surface — %s" % what, 0.85 + f * 0.13))
-	await underforge.build(get_tree())
-	underforge.visible = false
 	lighting.people = people
+	var nm: String = TownData.DISTRICTS[district]["name"]
+	hud.show_loading(true, "Raising the town — %s" % nm, 0.0)
+	var t := _start_load(district)
+	# the title card until the district's structure stands, then the margin indicator
+	while not t.get("structure", false):
+		hud.show_loading(true, "Raising the town — %s" % nm, _load_frac(t) * 2.0)
+		await get_tree().process_frame
+	var dt := Time.get_ticks_msec()
+	while t.get("stage_done", 0) < 5 and Time.get_ticks_msec() - dt < DETAIL_WAIT_MS:
+		await get_tree().process_frame
 	_apply_district()
 	world.paused = false
 	hud.show_loading(false)
-	print("town built in %d ms (VoxBake: %s)" % [Time.get_ticks_msec() - t0, str(VoxBake.stats)])
+	print("town ready in %d ms (VoxBake: %s)" % [Time.get_ticks_msec() - t0, str(VoxBake.stats)])
+	_prewarm_all.call_deferred()
+
+
+func _exit_tree() -> void:
+	VoxBake.shutdown()
+	if not _prewarm.is_empty():
+		_prewarm["cancelled"] = true
+
+
+## The people's meshes (every look, once): awaited by a district's townsfolk
+## stage and before the Underforge is shown.
+func _people_step() -> void:
+	if _people_state == 0:
+		_people_state = 1
+		var extra := [{"look": TownCast.BRANNOC, "loadout": {"armour": "apron_smith", "main": "smith_hammer", "off": "tongs"}},
+			{"look": TownCast.NECRO, "loadout": {}}]
+		await people.build(get_tree(), extra)
+		_people_state = 2
+	while _people_state != 2:
+		await get_tree().process_frame
+
+
+## Starts raising a district in the background; returns its ticket.
+func _start_load(did: String) -> Dictionary:
+	if not _ticket.is_empty():
+		_ticket["cancelled"] = true
+	var t := {"what": did, "stage": 0, "stage_done": 0, "done": 0, "total": 0, "cancelled": false, "t0": Time.get_ticks_msec()}
+	_ticket = t
+	_people_on = false
+	_raise(did, t)
+	return t
+
+
+func _raise(did: String, t: Dictionary) -> void:
+	var d: District = districts[did]
+	await d.load_staged(get_tree(), t, _people_step, func(k): _on_stage(did, k, t))
+	t["finished"] = true
+	if is_same(_ticket, t):
+		_ticket = {}
+	if not t["cancelled"]:
+		last_load = {"what": TownData.DISTRICTS[did]["name"], "ms": Time.get_ticks_msec() - int(t["t0"]),
+			"first_view_ms": int(t.get("structure_ms", 0)), "stages": (d.stats["stage_ms"] as Array).duplicate()}
+
+
+func _on_stage(did: String, k: int, t: Dictionary) -> void:
+	if t["cancelled"] or did != district or under:
+		return
+	t["stage_done"] = k
+	if k == 3:
+		t["structure"] = true
+		t["structure_ms"] = Time.get_ticks_msec() - int(t["t0"])
+	elif k == 4:
+		_people_on = true
+	elif k == 5:
+		_apply_district()
+
+
+## Overall progress of a load ticket, 0..1 (six stages).
+func _load_frac(t: Dictionary) -> float:
+	if t.get("under", false):
+		return clampf(float(t.get("done", 0)) / maxf(1.0, float(t.get("total", 1))), 0.0, 1.0)
+	var k: int = t.get("stage", 1)
+	var f := float(t.get("done", 0)) / maxf(1.0, float(t.get("total", 1))) if int(t.get("total", 0)) > 0 else 0.0
+	return clampf((float(k - 1) + f) / 6.0, 0.0, 1.0)
+
+
+## True when nothing is loading (benchmarks and tests wait for it).
+func loading_done() -> bool:
+	return _ticket.is_empty() and not busy
+
+
+## Free the visuals of whatever is shown (a district, or the Underforge).
+func _unload_view() -> void:
+	if not _ticket.is_empty():
+		_ticket["cancelled"] = true
+		_ticket = {}
+	lighting.lamps = []
+	lighting.spill = []
+	_people_on = false
+	if under:
+		underforge.unload()
+	else:
+		(districts[district] as District).unload()
+
+
+## After the first view: write every other district, the Underforge and the
+## interiors to the disk cache on one low-priority worker (first start on a
+## machine only; later starts find everything on disk and do nothing).
+func _prewarm_all() -> void:
+	if not VoxBake.use_disk:
+		return
+	var tree := get_tree()
+	_prewarm = {}
+	# job lists are made a piece per frame (recipes are built on the main thread)
+	var makers := []
+	for did in [district] + TownData.ORDER.filter(func(x): return x != district):
+		for b in (districts[did] as District).buildings:
+			makers.append(func() -> Array:
+				b.prepare()
+				return [])
+		for k in [1, 2, 3, 5, 6]:
+			makers.append((districts[did] as District).stage_jobs.bind(k))
+	makers.append(underforge.jobs)
+	for did in TownData.ORDER:
+		for b in (districts[did] as District).buildings:
+			var tb: TownBuilding = b
+			if tb.accessible:
+				for k in tb.n_storeys:
+					makers.append(tb.floor_jobs.bind(k))
+	for mk in makers:
+		await tree.process_frame
+		if not is_inside_tree() or _prewarm.get("cancelled", false):
+			return
+		await VoxBake.prewarm((mk as Callable).call(), tree, _prewarm)
 
 
 func _building(id: String) -> TownBuilding:
@@ -213,41 +334,53 @@ func _overview(smooth := true) -> void:
 	camrig.set_view(c + Vector3(0, -1.0, 2.0), OVERVIEW["yaw"], OVERVIEW["pitch"], OVERVIEW["dist"], not smooth)
 
 
-## Travel to another district: the camera glides across; the new district is
-## brought to full detail and the old one dropped to its far level.
+## Travel to another district: a short fade; the old district is freed and
+## the new one raised in stages (see District). The view returns as soon as
+## its structure stands; its details follow. Asking for another district
+## meanwhile abandons this one's load (no stale work, no duplicate scenes).
 func travel(did: String, instant := false, keep_view := false) -> void:
 	if under:
+		if busy:
+			return
 		await go_under(false)
 	if did == district and not instant:
 		back(true)
 		return
 	if busy:
 		_pending = did
+		if not _ticket.is_empty():
+			_ticket["cancelled"] = true
 		return
 	busy = true
 	_deselect_now()
 	picked = null
 	hud.show_person(null)
-	var old := district
-	district = did
-	if not keep_view:
-		camrig.smooth = 2.6
-		_overview(not instant)
-	var d: District = districts[did]
-	var jobs := d.jobs_for("full")
-	await VoxBake.build(jobs, get_tree())
-	d.apply("full", jobs)
-	if old != did:
-		var od: District = districts[old]
-		od.set_level("far")
-		var oj := od.jobs_for("far")
-		await VoxBake.build(oj, get_tree())
-		od.apply("far", oj)
-	_apply_district()
+	if not _ticket.is_empty():
+		_ticket["cancelled"] = true
+	if not instant:
+		await hud.fade_to(1.0, FADE_OUT)
+	var target := did
+	var t := {}
+	while true:
+		_pending = ""
+		_unload_view()
+		district = target
+		if not keep_view:
+			_overview(false)
+		_apply_district()
+		t = _start_load(district)
+		while not t.get("structure", false) and not t["cancelled"] and _pending == "":
+			await get_tree().process_frame
+		if _pending != "":
+			target = _pending
+			continue
+		break
+	var dt := Time.get_ticks_msec()
+	while t.get("stage_done", 0) < 5 and Time.get_ticks_msec() - dt < DETAIL_WAIT_MS and not t["cancelled"] and _pending == "":
+		await get_tree().process_frame
 	_refresh_ctx()
-	if not instant and not keep_view:
-		await get_tree().create_timer(1.2).timeout
-	camrig.smooth = 7.0
+	if not instant:
+		await hud.fade_to(0.0, FADE_IN)
 	busy = false
 	if _pending != "":
 		var p := _pending
@@ -266,18 +399,26 @@ func go_under(v: bool, instant := false) -> void:
 	picked = null
 	hud.show_person(null)
 	if v:
-		if district != "ironhand":
-			busy = false
-			await travel("ironhand", true)
-			busy = true
+		# start raising the Underforge at once: it is ready by the time the fade ends
+		var ut := {"what": "underforge", "under": true, "done": 0, "total": 0, "cancelled": false, "t0": Time.get_ticks_msec()}
+		var at_pond := district == "ironhand" and (districts["ironhand"] as District).stage >= 1
 		if not instant:
-			camrig.smooth = 2.2
-			camrig.set_view(TownData.HIDDEN_ENTRANCE + Vector3(0, 0.4, 0.6), rad_to_deg(camrig.yaw), 38.0, 7.0, false)
-			await get_tree().create_timer(1.3).timeout
-			await hud.fade_to(1.0, 0.45)
+			if at_pond:
+				camrig.smooth = 2.2
+				camrig.set_view(TownData.HIDDEN_ENTRANCE + Vector3(0, 0.4, 0.6), rad_to_deg(camrig.yaw), 38.0, 7.0, false)
+				await get_tree().create_timer(1.3).timeout
+			await hud.fade_to(1.0, 0.45 if at_pond else FADE_OUT)
+		_unload_view()
+		district = "ironhand"
 		under = true
-		for did in districts:
-			(districts[did] as District).visible = false
+		_ticket = ut
+		underforge.build(get_tree(), ut)
+		await _people_step()
+		while not underforge.built:
+			await get_tree().process_frame
+		if is_same(_ticket, ut):
+			_ticket = {}
+		last_load = {"what": "The Underforge", "ms": Time.get_ticks_msec() - int(ut["t0"]), "first_view_ms": Time.get_ticks_msec() - int(ut["t0"])}
 		underforge.visible = true
 		lighting.set_under(true)
 		lighting.snap()
@@ -293,15 +434,21 @@ func go_under(v: bool, instant := false) -> void:
 	else:
 		if not instant:
 			await hud.fade_to(1.0, 0.4)
+		_unload_view()
 		under = false
-		underforge.visible = false
-		for did in districts:
-			(districts[did] as District)._apply_level()
+		district = "ironhand"
 		lighting.set_under(false)
 		lighting.snap()
 		camrig.bounds = Rect2(-24.0, -24.0, TownData.S * 2.0, TownData.S * 2.0).grow(-1.0)
 		camrig.set_view(TownData.HIDDEN_ENTRANCE + Vector3(0, 0.4, 0.6), rad_to_deg(camrig.yaw), 38.0, 8.0, true)
 		_overview(not instant)
+		_apply_district()
+		var t := _start_load(district)
+		while not t.get("structure", false) and not t["cancelled"]:
+			await get_tree().process_frame
+		var dt := Time.get_ticks_msec()
+		while t.get("stage_done", 0) < 5 and Time.get_ticks_msec() - dt < DETAIL_WAIT_MS and not t["cancelled"]:
+			await get_tree().process_frame
 		if not instant:
 			camrig.smooth = 2.0
 			await hud.fade_to(0.0, 0.5)
@@ -452,6 +599,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 				travel(TownData.ORDER[(ev as InputEventKey).keycode - KEY_1])
 			KEY_SPACE:
 				world.paused = not world.paused
+			KEY_F3:
+				DevSettings.set_perf_overlay(not DevSettings.perf_overlay)
+				_perf_t = 0.0
 			KEY_F12:
 				screenshot("user://town_%d.png" % Time.get_ticks_msec())
 	elif ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -549,7 +699,7 @@ func _kb_targets() -> Array:
 	if under or selected != null or camrig.dist < 30.0:
 		var v := view_state()
 		for p in world.people:
-			if people.shown(p, v):
+			if people.views.has(p.id) and people.shown(p, v):
 				out.append({"pos": p.pos, "node": people.views[p.id]["root"]})
 	# left to right as seen now, so Q sweeps across the view
 	var cam := camrig.cam
@@ -621,7 +771,10 @@ func _process(delta: float) -> void:
 				_edge_travel(here)
 	if selected:
 		selected.update_selected(cam_pos)
-	people.update(cam_pos, view_state())
+	var vs := view_state()
+	if not _people_on and not under:
+		vs["district"] = ""    # the townsfolk stage of this district is not reached yet
+	people.update(cam_pos, vs)
 	if under:
 		underforge.update(_t, lighting.heat)
 	else:
@@ -647,12 +800,35 @@ func _process(delta: float) -> void:
 		_refresh_ctx()
 	_perf_t -= delta
 	if _perf_t <= 0.0:
-		_perf_t = 0.5
-		var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-		var pr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-		hud.set_perf("%d fps  ·  %.1f ms  ·  %d draw calls  ·  %.2fM triangles\npeople drawn %d detailed, %d simple; %d elsewhere (simulated, not drawn)" % [
-			Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()), dc, pr / 1e6,
-			people.stats["lod0"], people.stats["lod1"], people.stats["hidden"]])
+		_perf_t = 0.25
+		hud.set_perf(_perf_text() if DevSettings.perf_overlay else "")
+	if not _ticket.is_empty() and not _ticket.get("cancelled", false) and ready_done:
+		var what: String = "The Underforge" if _ticket.get("under", false) else TownData.DISTRICTS[_ticket["what"]]["name"]
+		var st: String = "" if _ticket.get("under", false) else District.STAGES[clampi(int(_ticket.get("stage", 1)), 1, 6)]
+		hud.show_progress(what, st, _load_frac(_ticket))
+	else:
+		hud.show_progress("", "", 1.0)
+
+
+## The developer performance overlay (F3).
+func _perf_text() -> String:
+	var fps := Engine.get_frames_per_second()
+	var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var pr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var vmem := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0
+	var ci := VoxBake.cache_info()
+	var st := VoxBake.stats
+	var lines := [
+		"%d fps  ·  %.1f ms (process %.1f ms)" % [fps, 1000.0 / maxf(1.0, fps), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
+		"%d draw calls  ·  %.2fM triangles" % [dc, pr / 1e6],
+		"video memory %.0f MB  ·  static %.0f MB" % [vmem, OS.get_static_memory_usage() / 1048576.0],
+		"%d nodes  ·  people %d detailed, %d simple, %d not drawn" % [Performance.get_monitor(Performance.OBJECT_NODE_COUNT), people.stats["lod0"], people.stats["lod1"], people.stats["hidden"]],
+		"loaded: %s in %.2f s (view after %.2f s)" % [last_load["what"], last_load["ms"] / 1000.0, last_load["first_view_ms"] / 1000.0],
+		"mesh cache %d meshes, %.0f / %.0f MB  ·  hits %d  disk %d  baked %d  evicted %d" % [ci["lru_n"], ci["lru_mb"], ci["budget_mb"], st["mem_hits"], st["disk_hits"], st["built"], st["evicted"]],
+	]
+	if not _prewarm.is_empty() and int(_prewarm.get("done", 0)) < int(_prewarm.get("total", 0)):
+		lines.append("background bake %d / %d" % [_prewarm["done"], _prewarm["total"]])
+	return "\n".join(lines)
 
 
 func _hover() -> void:

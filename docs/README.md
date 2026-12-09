@@ -9,6 +9,7 @@ Authority runs from top to bottom. When two documents disagree, the one higher i
 | [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) | What exists and how it was verified | Current. Update it at every milestone. |
 | [`ROADMAP.md`](ROADMAP.md) | Proposed sequencing and backlog | Proposals only; nothing in it is authorized |
 | [`KEYBOARD_TEST_MODE.md`](KEYBOARD_TEST_MODE.md) | Keyboard-only test mode: the development and playtesting key layout for sessions without mouse capture | Tooling (not a game option) |
+| [`OPERATION_004.md`](OPERATION_004.md) and [`bench/op004_*.md`](bench/) | Operation 004 "Performance First": one active district, staged loading, caching, measurements before and after, the architecture assessment | Operation record (technical) |
 | [`OPERATION_003.md`](OPERATION_003.md) and [`bench/op003_software.md`](bench/op003_software.md) | Operation 003 "Beneath the Surface": the town, the Underforge, the two forms; rendering rules, playtest fixes, measurements, limitations | Operation record (presentation and demo only) |
 | [`TOWN_INVENTORY.md`](TOWN_INVENTORY.md) | Districts, establishments, floors and the Underforge's rooms, generated from the build's data | Current for Operation 003. Working-model names. |
 | [`DESIGN_RECONCILIATION.md`](DESIGN_RECONCILIATION.md) | Review of contradictions and reuse between the constitution, the pilots and the legacy game | Review of 2026-12-08, evidence rather than authority |

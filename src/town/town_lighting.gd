@@ -31,6 +31,8 @@ var lamps: Array = []         # active district's street lamps (OmniLight3D, met
 var spill: Array = []         # active district's window spill
 var selected: TownBuilding
 var people: TownPeople
+var _lamp_k_prev := 1.0
+var _lamps_hidden := -1        # lamps + spill known hidden (by day), or -1
 var heat := 1.0
 var _t := 0.0
 
@@ -162,12 +164,34 @@ func _process(delta: float) -> void:
 		dirty = true
 	if dirty:
 		_apply()
-	if selected:
-		_place_room_fog()
 	var lamp_k: float = smoothstep(0.25, 0.85, blend) * (1.0 - under_k)
 	heat = 0.82 + 0.12 * sin(_t * 9.3) * sin(_t * 3.7) + 0.08 * sin(_t * 17.0)
 	RenderingServer.global_shader_parameter_set("forge_heat", heat)
+	# Operation 004: by day the lamps are off and stay hidden (created hidden),
+	# so there is nothing to update; only lit lamps flicker per frame
+	var lamps_on := lamp_k > 0.01
+	if people and (lamps_on or _lamp_k_prev > 0.01):
+		people.set_night_k(lamp_k)
+	_lamp_k_prev = lamp_k
+	if not lamps_on and _lamps_hidden == lamps.size() + spill.size():
+		pass
+	else:
+		_update_lamps(lamp_k)
+	if selected:
+		for l in selected.lights_in:
+			if not is_instance_valid(l):
+				continue
+			var ol := l as OmniLight3D
+			var base: float = ol.get_meta("base")
+			if ol.get_meta("fire", false):
+				ol.light_energy = base * heat
+			else:
+				ol.light_energy = base * lerpf(0.45, 1.0, blend)
+
+
+func _update_lamps(lamp_k: float) -> void:
 	var i := 0
+	_lamps_hidden = 0 if lamp_k > 0.01 else lamps.size() + spill.size()
 	for l in lamps:
 		if not is_instance_valid(l):
 			continue
@@ -181,18 +205,6 @@ func _process(delta: float) -> void:
 		i += 1
 		(l as OmniLight3D).light_energy = float(l.get_meta("base")) * lamp_k * (0.9 + 0.1 * sin(_t * 4.1 + i))
 		(l as OmniLight3D).visible = lamp_k > 0.01
-	if selected:
-		for l in selected.lights_in:
-			if not is_instance_valid(l):
-				continue
-			var ol := l as OmniLight3D
-			var base: float = ol.get_meta("base")
-			if ol.get_meta("fire", false):
-				ol.light_energy = base * heat
-			else:
-				ol.light_energy = base * lerpf(0.45, 1.0, blend)
-	if people:
-		people.set_night_k(lamp_k)
 
 
 func _apply() -> void:

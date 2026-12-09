@@ -47,6 +47,11 @@ var _closing: Array = []
 signal built
 
 
+## Stops the mesh workers on exit (quitting mid-bake used to abort).
+func _exit_tree() -> void:
+	VoxBake.shutdown()
+
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--pilot001" in args:

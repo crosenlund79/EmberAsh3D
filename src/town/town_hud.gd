@@ -11,6 +11,10 @@ extends Hud
 ##                back to the overview;
 ##   right edge   the floor selector, shown only for a building with floors;
 ##   bottom       the inner voice (text demo), the demo controls and help.
+##   left margin  under the map: the district loading indicator (Operation
+##                004), shown only while a district or the Underforge is
+##                being raised;
+##   top          the developer performance overlay (F3), off by default;
 ##   centre       the pause / settings panel (Esc at the top level), which
 ##                holds the keyboard-only test mode switch and its look
 ##                sensitivity (DevSettings; a testing utility, not a game
@@ -63,6 +67,11 @@ var menu_resume: Button
 var menu_kb: CheckButton
 var menu_sens: HSlider
 var menu_sens_label: Label
+var prog_box: PanelContainer
+var prog_title: Label
+var prog_stage: Label
+var prog_bar: ProgressBar
+var _prog_shown := false
 
 
 func _ready() -> void:
@@ -88,7 +97,16 @@ func _ready() -> void:
 	_voice()
 	_controls()
 	_perf()
-	perf.position = Vector2(-PANEL_W - 380, -64)
+	# top right, left of the context panel (offsets, not position: the
+	# root has no size yet when this runs)
+	perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	perf.offset_left = -PANEL_W - 22 - 560
+	perf.offset_right = -PANEL_W - 22 - 20
+	perf.offset_top = 14
+	perf.offset_bottom = 14
+	perf.custom_minimum_size = Vector2(540, 0)
+	perf.add_theme_font_size_override("font_size", 14)
+	_progress()
 	_loading()
 	hover = _label("", f_heading_i, 19, Pal.PARCH)
 	hover.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -215,6 +233,50 @@ func _map() -> void:
 	under_btn.pressed.connect(func(): realm_pressed.emit())
 	v.add_child(under_btn)
 	root.add_child(panel)
+
+
+## The loading indicator: which district, which stage, real progress.
+func _progress() -> void:
+	prog_box = PanelContainer.new()
+	var sb := _sb(Color(Pal.DARK_PANEL, 0.78), Color(Pal.GILT, 0.5), 1, 3, false)
+	sb.set_content_margin_all(10)
+	prog_box.add_theme_stylebox_override("panel", sb)
+	prog_box.position = Vector2(22, 382)
+	prog_box.custom_minimum_size = Vector2(238, 0)
+	prog_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	prog_box.add_child(v)
+	prog_title = _label("", f_sc, 15, Color(Pal.GILT, 0.95))
+	v.add_child(prog_title)
+	prog_stage = _label("", f_body_i, 15, Color(Pal.PARCH, 0.85))
+	v.add_child(prog_stage)
+	prog_bar = ProgressBar.new()
+	prog_bar.custom_minimum_size = Vector2(0, 6)
+	prog_bar.show_percentage = false
+	prog_bar.max_value = 1.0
+	v.add_child(prog_bar)
+	prog_box.modulate.a = 0.0
+	prog_box.visible = false
+	root.add_child(prog_box)
+
+
+## what = "" or frac >= 1 hides it (with a short fade).
+func show_progress(what: String, stage: String, frac: float) -> void:
+	var on := what != "" and frac < 1.0
+	if on:
+		prog_title.text = "Raising " + what
+		prog_stage.text = ("— " + stage) if stage != "" else ""
+		prog_stage.visible = stage != ""
+		prog_bar.value = frac
+	if on == _prog_shown:
+		return
+	_prog_shown = on
+	prog_box.visible = true
+	var tw := create_tween()
+	tw.tween_property(prog_box, "modulate:a", 1.0 if on else 0.0, 0.15 if on else 0.4)
+	if not on:
+		tw.tween_callback(func(): prog_box.visible = _prog_shown)
 
 
 func _context() -> void:
@@ -349,8 +411,8 @@ func _controls() -> void:
 
 func _help_text() -> String:
 	if DevSettings.keyboard_mode:
-		return "Keyboard test mode   Arrows  look      W A S D  pan      Z X  zoom      1-4  districts\nF  act on what is aimed at      Q / Shift+Q  next / previous target      B  transform\nTab / Shift+Tab  interface   Enter  press   Esc  back · pause & settings   G  below   H  hide UI"
-	return "Click a building   enter (if it opens)     Esc   back · settings      1-4 / map   districts\nPage Up / Down   floors      Wheel / Z X   zoom      Right-drag / Q E   turn\nMiddle-drag / W A S D   pan      F  transform      G  go below / above      H  hide UI"
+		return "Keyboard test mode   Arrows  look      W A S D  pan      Z X  zoom      1-4  districts\nF  act on what is aimed at      Q / Shift+Q  next / previous target      B  transform\nTab / Shift+Tab  interface   Enter  press   Esc  back · pause & settings   G  below   H  hide UI   F3  perf"
+	return "Click a building   enter (if it opens)     Esc   back · settings      1-4 / map   districts\nPage Up / Down   floors      Wheel / Z X   zoom      Right-drag / Q E   turn\nMiddle-drag / W A S D   pan      F  transform      G  go below / above      H  hide UI      F3  perf"
 
 
 # --- keyboard test mode and settings --------------------------------------------------
